@@ -19,7 +19,7 @@ usage() {
     cat <<'EOF'
 Usage: ./test_install.sh
 
-Deploy HyprMono's minimal configuration without installing packages, migrating
+Deploy HyprMono's complete configuration without installing packages, migrating
 the repository, or cleaning other desktop components. Then reload Niri and
 smoke-test Caffyne Shell. Any failure restores the exact pre-test files and
 reloads the restored Niri configuration.
@@ -289,10 +289,10 @@ main() {
 
     take_snapshot
     ROLLBACK_NEEDED=1
-    printf 'Snapshot saved; installing minimal HyprMono configuration without package changes.\n'
+    printf 'Snapshot saved; installing complete HyprMono configuration without package changes.\n'
     if ! HYPRMONO_BACKUP_DIR_FILE="$SNAPSHOT_DIR/created-config-backup" \
         bash "$REPO_ROOT/scripts/install.sh" \
-        --terminal --minimal --skip-deps --no-cleanup --no-migrate --yes; then
+        --terminal --skip-deps --no-cleanup --no-migrate --yes; then
         fail "installer failed."
     fi
 

@@ -6,6 +6,12 @@ Notable changes to HyprMono are documented here.
 
 ### Changed
 
+- Consolidated Niri session startup into an autostart helper and added
+  Weather, Energy, and Media widgets to the desktop canvas.
+
+- Removed installation profiles and installer profile flags. HyprMono now
+  deploys one complete configuration containing all bundled features.
+
 - Route `Super + R` to Caffyne Dash, style the Dash surface, remove the
   redundant bar launcher button, and offer Waybar/Rofi configs and safe
   packages (including Rofi-Wayland) for explicit migration.

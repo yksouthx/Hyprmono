@@ -66,6 +66,7 @@ mkdir -p "$HOME/.cache/Hyprmono"
 printf 'personal config\n' > "$HOME/.config/niri/config.kdl"
 printf 'my helper\n' > "$HOME/.local/bin/my-helper"
 printf 'pre-existing shell helper\n' > "$HOME/.local/bin/start-shell.sh"
+printf 'pre-existing desktop helper\n' > "$HOME/.local/bin/start-desktop.sh"
 printf 'existing install log\n' > "$HOME/.cache/Hyprmono/install.log"
 
 if NIRI_ERRORS=1 "$REPO_ROOT/test_install.sh" >"$TEMP_DIR/niri-error.out" 2>&1; then
@@ -77,6 +78,7 @@ grep -q 'Niri failed to load the deployed configuration' "$TEMP_DIR/niri-error.o
 grep -q 'rollback completed' "$TEMP_DIR/niri-error.out"
 [[ "$(< "$HOME/.config/niri/config.kdl")" == "personal config" ]]
 [[ "$(< "$HOME/.local/bin/start-shell.sh")" == "pre-existing shell helper" ]]
+[[ "$(< "$HOME/.local/bin/start-desktop.sh")" == "pre-existing desktop helper" ]]
 [[ ! -e "$HOME/.cache/Hyprmono/deployed-targets" ]]
 [[ ! -e "$HOME/.cache/Hyprmono/original-backup" ]]
 [[ ! -e "$XDG_STATE_HOME/Hyprmono" ]]
@@ -92,6 +94,7 @@ grep -q 'rollback completed' "$TEMP_DIR/caffyne-error.out"
 
 [[ "$(< "$HOME/.config/niri/config.kdl")" == "personal config" ]]
 [[ "$(< "$HOME/.local/bin/start-shell.sh")" == "pre-existing shell helper" ]]
+[[ "$(< "$HOME/.local/bin/start-desktop.sh")" == "pre-existing desktop helper" ]]
 [[ "$(< "$HOME/.local/bin/my-helper")" == "my helper" ]]
 [[ "$(< "$HOME/.cache/Hyprmono/install.log")" == "existing install log" ]]
 [[ ! -e "$HOME/.cache/Hyprmono/deployed-targets" ]]
@@ -106,6 +109,7 @@ if ! "$REPO_ROOT/test_install.sh" >"$TEMP_DIR/success.out" 2>&1; then
 fi
 grep -q 'Caffyne Shell smoke test passed' "$TEMP_DIR/success.out"
 [[ -x "$HOME/.local/bin/start-shell.sh" ]]
+[[ -x "$HOME/.local/bin/start-desktop.sh" ]]
 [[ "$(< "$HOME/.local/bin/my-helper")" == "my helper" ]]
 mapfile -t desktop_logs < <(find "$HOME/Desktop" -maxdepth 1 -type f \
     -name 'hyprmono-test-install-*.log' -print)

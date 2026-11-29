@@ -79,7 +79,7 @@ depend on it will not work until it is installed separately.
 
 The following are optional rather than core desktop requirements:
 
-- `fastfetch` and `yazi` are selected by the install profile.
+- `fastfetch` and `yazi` are included in the complete configuration.
 - Calm-shell is offered separately. Its setup may require `cmake`, `ninja`,
   and `gcc`; it is not required for Niri or Caffyne.
 - Caffyne setup and configuration deployment can each be skipped.
@@ -90,7 +90,7 @@ The following are optional rather than core desktop requirements:
 | Capability | Repository status and boundary |
 | --- | --- |
 | Bar, application menu, media, network, audio, brightness, and energy applets | Provided by Caffyne's configured bar and Dash. Hardware availability and upstream applet behavior still depend on the host. |
-| Desktop widgets | The primary output starts with Clock, Calendar, and Processes (CPU/memory) widgets. Add, move, or remove applets through Caffyne Dash; placements persist in Caffyne's config. |
+| Desktop widgets | The primary output starts with Clock, Calendar, Weather, Processes (CPU/memory), Energy, and Media widgets. Add, move, or remove applets through Caffyne Dash; placements persist in Caffyne's config. |
 | Spotify music workspace | Configured as a named Niri workspace with a `Mod+M` binding and Spotify window rules. |
 | Wallpaper | HyprMono copies `assets/wall.webp` into Caffyne's wallpaper directory and selects it in the shell config. Caffyne's wallpaper service uses `awww` and starts its daemon when needed. |
 | Locking and idle | Caffyne's idle service launches its native session lock. `Mod+Alt+L` and the `swayidle` fallback use `lock-screen.sh`, which tries the Caffyne lock and falls back to `swaylock` if unavailable or unsuccessful. |

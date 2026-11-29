@@ -16,6 +16,8 @@ grep -q '"Focused"' "$REPO_ROOT/assets/caffyne-shell/config.json"
 grep -q '"Processes"' "$REPO_ROOT/assets/caffyne-shell/config.json"
 grep -q '"RAM"' "$REPO_ROOT/assets/caffyne-shell/config.json"
 grep -q '"Media"' "$REPO_ROOT/assets/caffyne-shell/config.json"
+grep -q '"Weather"' "$REPO_ROOT/assets/caffyne-shell/config.json"
+grep -q '"Energy"' "$REPO_ROOT/assets/caffyne-shell/config.json"
 ! grep -q '"widget": "Launcher"' "$REPO_ROOT/assets/caffyne-shell/config.json"
 grep -q '__HYPRMONO_WALLPAPER__' "$REPO_ROOT/assets/caffyne-shell/config.json"
 grep -q '^\.dash-grid {' "$REPO_ROOT/assets/caffyne-shell/hyprmono.css"
@@ -72,13 +74,17 @@ CAPTURE="$TEMP_DIR/launch.out" \
     bash "$REPO_ROOT/scripts/start-shell.sh"
 
 rm "$TEMP_DIR/config/caffyne-shell/start.sh"
-HOME="$TEMP_DIR" \
-XDG_CONFIG_HOME="$TEMP_DIR/config" \
-PATH="$TEMP_DIR/bin:$PATH" \
-CAPTURE="$TEMP_DIR/no-shell.out" \
-    bash "$REPO_ROOT/scripts/start-shell.sh"
+if HOME="$TEMP_DIR" \
+    XDG_CONFIG_HOME="$TEMP_DIR/config" \
+    PATH="$TEMP_DIR/bin:$PATH" \
+    CAPTURE="$TEMP_DIR/no-shell.out" \
+    bash "$REPO_ROOT/scripts/start-shell.sh" >"$TEMP_DIR/no-shell.log" 2>&1; then
+    echo "start-shell.sh must report when Caffyne is not installed" >&2
+    exit 1
+fi
 
 grep -q '^caffyne shell started$' "$TEMP_DIR/launch.out"
 [[ ! -e "$TEMP_DIR/no-shell.out" ]]
+grep -q 'Caffyne Shell is not installed' "$TEMP_DIR/no-shell.log"
 
 printf 'Caffyne Shell startup passed.\n'

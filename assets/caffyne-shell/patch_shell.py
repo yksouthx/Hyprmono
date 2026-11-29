@@ -4,19 +4,16 @@ from pathlib import Path
 
 
 root = Path(os.environ["CAFFYNE_ROOT"])
-desktop_widget_migration = root / ".hyprmono-desktop-widgets-v1"
+desktop_widget_migration = root / ".hyprmono-desktop-widgets-v2"
 DEFAULT_DESKTOP_PLACEMENTS = {
     "0": [
         {"key": "Clock", "ax": "left", "dx": 0, "ry": 0.02},
         {"key": "Calendar", "ax": "left", "dx": 0, "ry": 0.26},
+        {"key": "Weather", "ax": "left", "dx": 0, "ry": 0.50},
         {"key": "Processes", "ax": "right", "dx": 0, "ry": 0.02},
+        {"key": "Energy", "ax": "right", "dx": 0, "ry": 0.40},
+        {"key": "Media", "ax": "right", "dx": 0, "ry": 0.72},
     ]
-}
-DEFAULT_RESOURCE_PLACEMENT = {
-    "key": "Processes",
-    "ax": "right",
-    "dx": 0,
-    "ry": 0.02,
 }
 
 init_file = root / "bar_widgets" / "__init__.py"
@@ -104,16 +101,20 @@ if config_file.is_file():
             else:
                 if any(not isinstance(entries, list) for entries in placements.values()):
                     raise TypeError("each desktop_canvas placement must be a list")
-                has_resource_widget = any(
-                    isinstance(entry, dict) and entry.get("key") == "Processes"
+                primary = placements.setdefault("0", [])
+                if not isinstance(primary, list):
+                    raise TypeError("primary desktop_canvas placement must be a list")
+                existing_widgets = {
+                    entry.get("key")
                     for entries in placements.values()
                     for entry in entries
+                    if isinstance(entry, dict)
+                }
+                primary.extend(
+                    entry
+                    for entry in DEFAULT_DESKTOP_PLACEMENTS["0"]
+                    if entry["key"] not in existing_widgets
                 )
-                if not has_resource_widget:
-                    primary = placements.setdefault("0", [])
-                    if not isinstance(primary, list):
-                        raise TypeError("primary desktop_canvas placement must be a list")
-                    primary.append(DEFAULT_RESOURCE_PLACEMENT)
     except (KeyError, TypeError) as error:
         raise SystemExit(f"Could not update Caffyne applets in {config_file}: {error}") from error
 
@@ -127,7 +128,7 @@ if config_file.is_file():
 
     if not desktop_widget_migration.exists():
         try:
-            desktop_widget_migration.write_text("1\n", encoding="utf-8")
+            desktop_widget_migration.write_text("2\n", encoding="utf-8")
         except OSError as error:
             raise SystemExit(
                 f"Could not record desktop widget defaults in {desktop_widget_migration}: {error}"

@@ -53,7 +53,10 @@
       "0": [
         {"key": "Clock", "ax": "left", "dx": 0, "ry": 0.02},
         {"key": "Calendar", "ax": "left", "dx": 0, "ry": 0.26},
-        {"key": "Processes", "ax": "right", "dx": 0, "ry": 0.02}
+        {"key": "Weather", "ax": "left", "dx": 0, "ry": 0.50},
+        {"key": "Processes", "ax": "right", "dx": 0, "ry": 0.02},
+        {"key": "Energy", "ax": "right", "dx": 0, "ry": 0.40},
+        {"key": "Media", "ax": "right", "dx": 0, "ry": 0.72}
       ]
     }
   },

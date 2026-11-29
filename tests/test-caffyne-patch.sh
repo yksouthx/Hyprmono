@@ -43,8 +43,12 @@ with open(sys.argv[1], encoding="utf-8") as file:
     config = json.load(file)
 
 placements = config["desktop_canvas"]["placements"]["0"]
-assert [entry["key"] for entry in placements] == ["Clock", "Calendar", "Processes"]
-assert [entry["ax"] for entry in placements] == ["left", "left", "right"]
+assert [entry["key"] for entry in placements] == [
+    "Clock", "Calendar", "Weather", "Processes", "Energy", "Media"
+]
+assert [entry["ax"] for entry in placements] == [
+    "left", "left", "left", "right", "right", "right"
+]
 assert all(entry["dx"] == 0 for entry in placements)
 assert "Media" in config["bars"]["configs"][0]["bars"][0]["left"]
 PY
@@ -66,6 +70,7 @@ config["desktop_canvas"] = {
 with open(path, "w", encoding="utf-8") as file:
     json.dump(config, file)
 PY
+printf '1\n' > "$custom_root/.hyprmono-desktop-widgets-v1"
 CAFFYNE_ROOT="$custom_root" python3 "$REPO_ROOT/assets/caffyne-shell/patch_shell.py"
 python3 - "$custom_root/config/config.json" <<'PY'
 import json
@@ -75,7 +80,7 @@ with open(sys.argv[1], encoding="utf-8") as file:
     config = json.load(file)
 
 keys = [entry["key"] for entry in config["desktop_canvas"]["placements"]["0"]]
-assert keys == ["Weather", "Processes"]
+assert keys == ["Weather", "Clock", "Calendar", "Processes", "Energy", "Media"]
 PY
 
 python3 - "$custom_root/config/config.json" <<'PY'
@@ -101,7 +106,7 @@ with open(sys.argv[1], encoding="utf-8") as file:
     config = json.load(file)
 
 keys = [entry["key"] for entry in config["desktop_canvas"]["placements"]["0"]]
-assert keys == ["Weather"]
+assert keys == ["Weather", "Clock", "Calendar", "Energy", "Media"]
 PY
 
 empty_root="$TEMP_DIR/empty"
@@ -125,7 +130,9 @@ import sys
 with open(sys.argv[1], encoding="utf-8") as file:
     config = json.load(file)
 
-assert [entry["key"] for entry in config["desktop_canvas"]["placements"]["0"]] == ["Processes"]
+assert [entry["key"] for entry in config["desktop_canvas"]["placements"]["0"]] == [
+    "Clock", "Calendar", "Weather", "Processes", "Energy", "Media"
+]
 PY
 
 python3 - "$empty_root/config/config.json" <<'PY'

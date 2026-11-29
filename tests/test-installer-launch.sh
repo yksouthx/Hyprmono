@@ -19,13 +19,12 @@ chmod +x "$TEMP_DIR/bin/kitty"
 TERMINAL_CAPTURE="$TEMP_DIR/terminal-args" \
     PATH="$TEMP_DIR/bin:$PATH" \
     bash "$REPO_ROOT/scripts/run-installer-terminal" \
-    "$REPO_ROOT/scripts/install.sh" --terminal --minimal
+    "$REPO_ROOT/scripts/install.sh" --terminal
 
 [[ "$(sed -n '1p' "$TEMP_DIR/terminal-args")" == "--" ]]
 [[ "$(sed -n '2p' "$TEMP_DIR/terminal-args")" == "bash" ]]
 [[ "$(sed -n '3p' "$TEMP_DIR/terminal-args")" == "$REPO_ROOT/scripts/install.sh" ]]
 [[ "$(sed -n '4p' "$TEMP_DIR/terminal-args")" == "--terminal" ]]
-[[ "$(sed -n '5p' "$TEMP_DIR/terminal-args")" == "--minimal" ]]
 
 # ---- terminal wrapper: the installer's exit status is propagated even when the
 # terminal emulator itself exits 0, and the window is told to stay open ----

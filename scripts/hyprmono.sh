@@ -81,7 +81,7 @@ show_help() {
 case "${1:-help}" in
     install)
         log "Initializing Installer..."
-        run_repo_script install.sh
+        run_repo_script install.sh "${@:2}"
         ;;
     reinstall)
         log "Initializing Reinstaller..."
@@ -101,12 +101,13 @@ case "${1:-help}" in
             bash "$REPO_DIR/scripts/install.sh" --skip-pkgs --yes --no-migrate
         else
             err "Update failed: Not a git repository."
+            exit 1
         fi
         ;;
     audit)
         log "Running System Audit..."
         missing=()
-        bins=(niri swayidle swaylock kitty wpctl brightnessctl playerctl wl-copy fuzzel fnott)
+        bins=(niri swayidle swaylock kitty fastfetch yazi wpctl brightnessctl playerctl wl-copy fuzzel fnott)
         for bin in "${bins[@]}"; do
             command -v "$bin" >/dev/null 2>&1 || missing+=("$bin")
         done
@@ -128,8 +129,10 @@ case "${1:-help}" in
         run_repo_script migrate.sh "${@:2}"
         ;;
     settings)
-        fabric-cli exec caffyne-shell "bar_manager.toggle('Settings')" 2>/dev/null ||
+        if ! fabric-cli exec caffyne-shell "bar_manager.toggle('Settings')" 2>/dev/null; then
             err "Caffyne Shell settings applet is unavailable."
+            exit 1
+        fi
         ;;
     emoji)
         run_repo_script fuzzel-emojis.sh

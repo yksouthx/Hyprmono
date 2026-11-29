@@ -31,18 +31,20 @@ HyprMono pairs a modular Niri setup with
 desktop shell built on Fabric. Caffyne provides the bar, applets, control hub,
 workspace integration and desktop theming. Its upstream repository is cloned
 into `~/.config/caffyne-shell` by the installer and launched by
-`start-shell.sh`. HyprMono applies a fresh floating-bar theme and replaces the
-bar's media widget with a CAVA-backed 12-band spectrum while media is playing.
+`start-desktop.sh` automatically when Niri starts. HyprMono applies a fresh
+floating-bar theme and replaces the bar's media widget with a CAVA-backed
+12-band spectrum while media is playing.
 The Caffyne bar also restores active-window text, CPU/process status, RAM
 percentage and the HyprMono wallpaper.
+The desktop canvas shows Clock, Calendar, Weather, CPU/RAM, Energy and Media
+widgets over the wallpaper.
 The bar uses floating capsule/pill surfaces, rounded widgets, soft shadows and
 a subtle top-lit gloss. The Caffyne Dash uses a dark translucent panel and
 rounded app tiles to match; Fuzzel remains the emoji picker's menu.
 
-The standard profile adds Fastfetch, extended also adds Yazi, and custom asks
-about each optional app. Open Caffyne's Dash app menu with `Super + R`; use
+Fastfetch and Yazi are included in the complete configuration. Open Caffyne's
+Dash app menu with `Super + R`; use
 `Super + Shift + E` or `hyprmono emoji` for the emoji picker.
-`--full-ui` remains an alias for extended.
 
 ---
 
@@ -83,10 +85,8 @@ When launched with `--terminal`, the installer uses the text interface explicitl
 Wayland setup and package prompts are handled in the terminal; Caffyne Shell is
 cloned and configured after package setup.
 
-Use `--profile minimal|standard|extended|custom` to choose an installation
-profile. The `custom` profile asks separately about each optional package and
-configuration, defaulting to keeping each optional component out unless
-selected. Use `--no-cleanup` to skip migration scanning, and `--skip-deps` to
+The installer deploys the complete HyprMono configuration, including Fastfetch
+and Yazi. Use `--no-cleanup` to skip migration scanning, and `--skip-deps` to
 avoid package installation.
 `--rollback <backup-directory>` restores a migration backup and exits; combine
 it with `--dry-run` to preview restoration.
@@ -98,8 +98,8 @@ packages or configuration:
 ./install.sh --dry-run
 ```
 
-To test a minimal deployment in an active Niri session without installing
-packages or cleaning/migrating other components, run:
+To test a complete configuration deployment in an active Niri session without
+installing packages or cleaning/migrating other components, run:
 
 ```bash
 ./test_install.sh
@@ -116,12 +116,12 @@ The smoke test rolls back on startup errors, missing Python resources, or an
 unexpected process exit.
 
 Existing managed configs are backed up to `~/.config-backup-<timestamp>/`
-before deployment. The minimal profile is the default. Standard adds Fastfetch; `--full-ui`
-selects extended and also adds Yazi. No profile installs a duplicate bar.
+before deployment. The complete configuration is always used and does not
+install a duplicate bar.
 On upgrades, a previous HyprMono-managed `~/.config/hypr` is backed up and
 removed; unrelated, untracked configs are left alone.
 
-Every profile installs a notification daemon and a small emoji-picker
+Every installation includes a notification daemon and a small emoji-picker
 companion for the HyprMono shell (`config/fnott/`, `config/fuzzel/`):
 
 - **Caffyne Dash** is the app menu and shell control surface (`Super + R`).
@@ -166,7 +166,7 @@ Screenshots are saved to
 
 ---
 
-## ◈ Profiles, Migration & Recovery
+## ◈ Migration & Recovery
 
 Open Caffyne Shell quick settings with `Super + I` or `hyprmono settings`.
 Niri settings can be customized in `~/.config/niri/custom.kdl`.
@@ -194,14 +194,14 @@ system packages during normal removal.
 
 ## ◈ Management CLI
 
-HyprMono includes a small management CLI for installation, updates, audits, and cleanup.
+HyprMono includes a management CLI for installation, updates, audits, and cleanup.
 
 ```bash
 hyprmono [command]
 ```
 
 Available commands:
-- `install`: Run the main installation script.
+- `install [options]`: Run the main installer; installer options are forwarded.
 - `reinstall`: Fresh clone from GitHub and redeploy all configs (previous configs are backed up; `niri/custom.kdl` is kept).
 - `uninstall`: Remove all HyprMono configurations.
 - `update`: Pull latest changes and sync configurations.
@@ -209,7 +209,9 @@ Available commands:
 - `diagnostics`: Print a read-only snapshot of desktop configuration, packages, processes, and user services.
 - `migrate`: Review duplicate bar/shell components and restore migration backups.
 - `settings`: Toggle the Caffyne Shell settings applet.
+- `performance [options]`: Measure Niri and Caffyne Shell CPU/RAM usage.
 - `emoji`: Pick and copy an emoji with Fuzzel.
+- `help`: Show available commands.
 
 Run `hyprmono diagnostics` from the target desktop session when collecting
 system-audit information. It reports only selected session variables and

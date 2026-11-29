@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Start Caffyne Shell, HyprMono's desktop-shell runtime.
-set -u
+set -Eeuo pipefail
 
 config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
 caffyne_start="$config_home/caffyne-shell/start.sh"
@@ -15,4 +15,5 @@ if [[ -r "$caffyne_clone" && -x "$caffyne_venv" ]]; then
     exec "$caffyne_venv" "$caffyne_clone"
 fi
 
-exit 0
+printf 'Caffyne Shell is not installed under %s; run the HyprMono installer to set it up.\n' "$config_home" >&2
+exit 1

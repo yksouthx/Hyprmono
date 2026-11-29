@@ -58,8 +58,6 @@ SKIP_PKGS=0
 SKIP_AUR=0
 ASSUME_YES=0
 WIPE_CONFIGS=0
-INSTALL_PROFILE="minimal"
-SELECTED_OPTIONAL_PACKAGES=()
 DRY_RUN=0
 TERMINAL_MODE=0
 ROLLBACK_DIR=""
@@ -136,9 +134,6 @@ Install HyprMono; uses Caffyne Shell for the desktop UI.
 Options:
   --terminal          Use the terminal installer explicitly
   --dry-run           Preview migration and deployment without changing the system
-  --profile PROFILE   Choose minimal, standard, extended, or custom
-  --minimal           Alias for --profile minimal
-  --full-ui           Alias for --profile extended
   --no-cleanup        Skip scanning/removing existing desktop components
   --skip-deps         Skip system and AUR dependency installation
   --skip-pkgs         Skip system package installation
@@ -246,6 +241,7 @@ PACMAN_PACKAGES=(
     fuzzel fnott network-manager-applet
     git
     niri swayidle swaylock kitty
+    fastfetch yazi
     gtk3 cairo libgirepository gobject-introspection gtk-layer-shell
     libdbusmenu-gtk3 cinnamon-desktop gnome-bluetooth-3.0 gtk-session-lock
     matugen playerctl brightnessctl wf-recorder upower cava
@@ -255,55 +251,12 @@ PACMAN_PACKAGES=(
     ttf-firacode-nerd ttf-jetbrains-mono-nerd noto-fonts noto-fonts-emoji
     brightnessctl playerctl wireplumber pipewire-pulse wl-clipboard
 )
-
-OPTIONAL_PACKAGES=(fastfetch yazi)
 CALM_BUILD_PACKAGES=(cmake ninja gcc)
 CONFIG_SOURCES=()
 CONFIG_TARGETS=()
 
 # Caffyne Shell uses Fabric CLI; keep it in the AUR layer.
 CAFFYNE_AUR_PACKAGES=(fabric-cli-git)
-
-select_profile_components() {
-    local package
-    SELECTED_OPTIONAL_PACKAGES=()
-
-    case "$INSTALL_PROFILE" in
-        minimal)
-            ;;
-        standard)
-            SELECTED_OPTIONAL_PACKAGES=(fastfetch)
-            ;;
-        extended)
-            SELECTED_OPTIONAL_PACKAGES=(fastfetch yazi)
-            ;;
-        custom)
-            for package in "${OPTIONAL_PACKAGES[@]}"; do
-                if ask "Include optional component '$package'?" n; then
-                    SELECTED_OPTIONAL_PACKAGES+=("$package")
-                fi
-            done
-            ;;
-        *)
-            err "Invalid installation profile: $INSTALL_PROFILE"
-            exit 2
-            ;;
-    esac
-
-    if (( ${#SELECTED_OPTIONAL_PACKAGES[@]} > 0 )); then
-        info "Profile '$INSTALL_PROFILE' selected optional components: ${SELECTED_OPTIONAL_PACKAGES[*]}"
-    else
-        info "Profile '$INSTALL_PROFILE' has no optional components selected."
-    fi
-}
-
-component_selected() {
-    local selected
-    for selected in "${SELECTED_OPTIONAL_PACKAGES[@]}"; do
-        [[ "$selected" == "$1" ]] && return 0
-    done
-    return 1
-}
 
 collect_config_deployments() {
     local source_config="$REPO_ROOT/config"
@@ -323,12 +276,8 @@ collect_config_deployments() {
                 # The installer window runs from the repository; it is not a user config.
                 ;;
             fastfetch)
-                if component_selected "$folder_name"; then
-                    CONFIG_SOURCES+=("$folder_path")
-                    CONFIG_TARGETS+=("$folder_name")
-                else
-                    info "Skipping unselected optional $folder_name configuration."
-                fi
+                CONFIG_SOURCES+=("$folder_path")
+                CONFIG_TARGETS+=("$folder_name")
                 ;;
             *)
                 CONFIG_SOURCES+=("$folder_path")
@@ -494,8 +443,8 @@ install_packages() {
         exit 1
     fi
 
-    local packages=("${PACMAN_PACKAGES[@]}" "${SELECTED_OPTIONAL_PACKAGES[@]}")
-    info "Installing dependencies for the '$INSTALL_PROFILE' profile."
+    local packages=("${PACMAN_PACKAGES[@]}")
+    info "Installing dependencies for the complete HyprMono configuration."
 
     local missing=()
     for pkg in "${packages[@]}"; do
@@ -729,7 +678,7 @@ install_configs() {
     if [[ "$WIPE_CONFIGS" -eq 1 ]]; then
         # Include tools from earlier releases so a wipe removes stale copies.
         local managed_script
-        for managed_script in change_wallpaper.sh cpuinfo.sh desktop-diagnostics.sh fuzzel-emojis.sh gpuinfo.sh hyprmono hyprmono.sh install-caffyne-shell.sh install-calm-shell.sh launch-menu.sh launch_first_available.sh launch_terminal.sh lock-screen.sh migrate.sh performance.sh profile.sh reinstall.sh start-idle.sh start-session-services.sh start-shell.sh uninstall.sh watch-quality.sh; do
+        for managed_script in change_wallpaper.sh cpuinfo.sh desktop-diagnostics.sh fuzzel-emojis.sh gpuinfo.sh hyprmono hyprmono.sh install-caffyne-shell.sh install-calm-shell.sh launch-menu.sh launch_first_available.sh launch_terminal.sh lock-screen.sh migrate.sh performance.sh profile.sh reinstall.sh start-desktop.sh start-idle.sh start-session-services.sh start-shell.sh uninstall.sh watch-quality.sh; do
             backup_local_bin_entry "$managed_script" "$backup_dir"
             rm -f -- "$LOCAL_BIN/$managed_script"
         done
@@ -845,7 +794,7 @@ validate_installation() {
     fi
 
     local script
-    for script in start-shell.sh start-idle.sh start-session-services.sh lock-screen.sh launch-menu.sh migrate.sh performance.sh; do
+    for script in start-desktop.sh start-shell.sh start-idle.sh start-session-services.sh lock-screen.sh launch-menu.sh migrate.sh performance.sh; do
         if [[ -x "$LOCAL_BIN/$script" ]]; then
             ok "Runtime helper is installed: $script"
         else
@@ -919,36 +868,8 @@ main() {
                TERMINAL_MODE=1
                shift
                ;;
-           --minimal)
-               INSTALL_PROFILE="minimal"
-               shift
-               ;;
-           --standard)
-               INSTALL_PROFILE="standard"
-               shift
-               ;;
-           --extended)
-               INSTALL_PROFILE="extended"
-               shift
-               ;;
-           --custom)
-               INSTALL_PROFILE="custom"
-               shift
-               ;;
-           --profile)
-               if [[ $# -lt 2 || ! "$2" =~ ^(minimal|standard|extended|custom)$ ]]; then
-                   err "--profile requires minimal, standard, extended, or custom"
-                   exit 2
-               fi
-               INSTALL_PROFILE="$2"
-               shift 2
-               ;;
            --wipe|--fresh)
                WIPE_CONFIGS=1
-               shift
-               ;;
-           --full-ui)
-               INSTALL_PROFILE="extended"
                shift
                ;;
            --dry-run)
@@ -1031,8 +952,6 @@ printf "${DIM}Log File    %s${RESET}\n\n" "$LOGFILE"
     fi
 
     scan_system
-
-    select_profile_components
 
     if [[ "$DRY_RUN" -eq 1 ]]; then
         info "Dry run enabled: no package, repository, or configuration changes will be made."
@@ -1159,7 +1078,7 @@ printf "${DIM}Log File    %s${RESET}\n\n" "$LOGFILE"
     echo -e "${BOLD}${WHITE}Next${RESET}"
     echo "  log out and select Niri (or reboot)"
     echo "  calm"
-    echo "  start-shell.sh (launches Caffyne Shell)"
+    echo "  Caffyne Shell and session helpers start automatically in Niri"
     if [[ "$DRY_RUN" -eq 1 ]]; then
         echo "  rerun without --dry-run to apply changes"
     fi
