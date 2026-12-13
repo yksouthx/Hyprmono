@@ -1,0 +1,12 @@
+# Backend service tuning. sample_interval_ms is the base cadence; gaming mode
+# multiplies it by 3 automatically.
+sample_interval_ms = 1000
+socket = ""
+hyprland_events = true
+wallpaper_backend = "auto"   # auto | hyprpaper | swww | awww
+wallpaper_schedule_minutes = 0
+wallpaper_dir = ""
+
+# Update checks are asynchronous and cached in $XDG_STATE_HOME/onyx.
+update_check_enabled = true
+update_check_interval_hours = 6

@@ -1,26 +1,35 @@
-# Security Policy
+# Security policy
 
-## Supported Versions
+## Supported versions
 
-We are currently supporting the following versions of HyprMono with security updates:
+ONYX is developed on the `master` branch. Security fixes are applied there and
+in the current release line.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 1.0.x   | :white_check_mark: |
-| < 1.0   | :x:                |
+| Version | Supported |
+| --- | --- |
+| Current ONYX | :white_check_mark: |
+| Pre-ONYX legacy tree | :x: |
 
-## Reporting a Vulnerability
+## Reporting a vulnerability
 
-If you discover a security vulnerability within this project, please report it by opening an issue on the GitHub repository. While this is a configuration project, we take security seriously, especially regarding scripts that handle system configurations.
+Report vulnerabilities privately through the repository's GitHub security
+advisory feature when available, or open an issue without exploit details and
+ask for a private channel. Do not post credentials, private keys, session
+tokens or personal data in an issue.
 
-### What to Report
-- Potential for unauthorized access or execution via provided scripts.
-- Vulnerabilities in dependencies (though we aim to use standard Arch Linux packages).
-- Exposure of sensitive local information through default configuration files.
+### What to report
 
-### Response Process
-- We will acknowledge your report within 48 hours.
-- We will provide a timeline for a fix and keep you updated on progress.
-- Once a fix is verified, we will release an update and credit you for the discovery (unless you prefer to remain anonymous).
+- Unauthorized command execution through an ONYX script, installer action,
+  backend request or Quickshell IPC handler.
+- Privilege or authentication flaws in the greetd/greeter integration.
+- Unsafe GRUB, session or system-configuration writes.
+- Credential exposure in configuration files, logs, screenshots or default
+  values.
+- Vulnerabilities in declared dependencies that affect ONYX at runtime.
 
-Thank you for helping keep HyprMono secure!
+### Response
+
+We aim to acknowledge a report within 48 hours, agree on a disclosure timeline,
+and credit the reporter unless anonymity is requested.
+
+Thank you for helping keep ONYX secure.

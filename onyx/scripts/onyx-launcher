@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+if command -v qs >/dev/null 2>&1; then
+    if qs ipc call onyx launcher >/dev/null 2>&1; then
+        exit 0
+    fi
+fi
+
+# Quickshell owns the launcher UI. Start it in the background and retry the
+# IPC call when the shell is not running yet.
+if command -v qs >/dev/null 2>&1; then
+    if ! command -v pgrep >/dev/null 2>&1 || ! pgrep -f 'qs -c onyx' >/dev/null 2>&1; then
+        qs -c onyx >/dev/null 2>&1 &
+    fi
+    for _ in $(seq 1 30); do
+        sleep 0.1
+        if qs ipc call onyx launcher >/dev/null 2>&1; then
+            exit 0
+        fi
+    done
+fi
+
+if command -v fuzzel >/dev/null 2>&1; then
+    exec fuzzel
+fi
+
+notify-send -a Onyx "Launcher unavailable" "Install Quickshell (qs) or fuzzel."
+exit 1

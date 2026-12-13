@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Open ONYX Settings in the running shell, or launch a standalone window.
+set -Eeuo pipefail
+
+if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+    cat <<'USAGE'
+Usage: onyx-settings [--help]
+
+Opens ONYX Settings through the running shell, or starts a standalone
+Quickshell window. The standalone window requires Quickshell (qs).
+USAGE
+    exit 0
+fi
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
+SHELL_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/onyx"
+if [[ ! -f "$SHELL_DIR/settings/Standalone.qml" ]]; then
+    SHELL_DIR="$REPO_ROOT/onyx/shell"
+fi
+if [[ ! -f "$SHELL_DIR/settings/Standalone.qml" ]]; then
+    printf 'ONYX Settings files were not found. Run the installer first.\n' >&2
+    exit 1
+fi
+if command -v qs >/dev/null 2>&1; then
+    if qs ipc call onyx settings 2>/dev/null; then
+        exit 0
+    fi
+    exec qs -p "$SHELL_DIR/settings/Standalone.qml"
+fi
+printf 'Quickshell (qs) is required for the standalone settings window.\n' >&2
+printf 'Edit ~/.config/onyx/shell.json directly or install quickshell-git.\n' >&2
+exit 1

@@ -1,0 +1,14 @@
+desktop_widgets = ["clock", "calendar", "system", "media"]
+dashboard_widgets = ["clock", "calendar", "weather", "system", "media", "audio", "network", "battery"]
+active_layout = "default"
+weather_latitude = 0.0
+weather_longitude = 0.0
+weather_location = ""
+cava_enabled = true
+cava_bars = 24
+layouts = { default = [
+  { id = "clock", type = "clock", x = 24, y = 24, w = 300, h = 160, options = {} },
+  { id = "calendar", type = "calendar", x = 24, y = 196, w = 300, h = 220, options = {} },
+  { id = "system", type = "system", x = 24, y = 428, w = 300, h = 190, options = {} },
+  { id = "media", type = "media", x = 340, y = 24, w = 320, h = 190, options = {} }
+] }

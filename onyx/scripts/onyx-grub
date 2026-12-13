@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# Privileged GRUB helper for ONYX.
+#
+# Every modification requires --confirm, creates a timestamped backup, and
+# never removes kernels. Regenerating grub.cfg is a separate explicit action.
+set -Eeuo pipefail
+
+usage() {
+    cat <<'USAGE'
+Usage: sudo onyx-grub <command> [options] --confirm
+
+Commands:
+  set-timeout <seconds>       Update GRUB_TIMEOUT (0..60)
+  set-default <entry>         Update GRUB_DEFAULT
+  apply-theme                 Install the ONYX theme and update GRUB_THEME
+  restore-theme               Restore the latest GRUB/theme backup
+  regenerate                  Back up and regenerate grub.cfg
+
+Options:
+  --confirm                   Required for every modification
+  --help                      Show this help
+USAGE
+}
+
+[[ ${EUID:-$(id -u)} -eq 0 ]] || { printf 'onyx-grub must run as root\n' >&2; exit 1; }
+command -v python3 >/dev/null 2>&1 || { printf 'python3 is required\n' >&2; exit 1; }
+
+CONFIRM=0
+ARGS=()
+for arg in "$@"; do
+    if [[ "$arg" == "--confirm" ]]; then
+        CONFIRM=1
+    else
+        ARGS+=("$arg")
+    fi
+done
+[[ ${#ARGS[@]} -gt 0 ]] || { usage >&2; exit 2; }
+command="${ARGS[0]}"
+if [[ "$command" == "--help" || "$command" == "-h" ]]; then
+    usage
+    exit 0
+fi
+
+if ((CONFIRM == 0)); then
+    printf 'Refusing to modify GRUB without --confirm\n' >&2
+    exit 2
+fi
+
+STAMP="$(date +%Y%m%d-%H%M%S)"
+DEFAULT_GRUB=/etc/default/grub
+THEME_TARGET=/boot/grub/themes/onyx
+THEME_SOURCE="${ONYX_GRUB_THEME:-/usr/share/onyx/grub}"
+
+backup_file() {
+    local path="$1"
+    [[ -f "$path" ]] || return 0
+    local backup="$path.bak-$STAMP"
+    cp -a "$path" "$backup"
+    printf 'backup=%s\n' "$backup"
+}
+
+set_key() {
+    local key="$1" value="$2"
+    python3 - "$DEFAULT_GRUB" "$key" "$value" <<'PY'
+import sys
+from pathlib import Path
+path = Path(sys.argv[1])
+key = sys.argv[2]
+value = sys.argv[3]
+lines = path.read_text().splitlines() if path.exists() else []
+found = False
+out = []
+for line in lines:
+    if line.startswith(f"{key}="):
+        out.append(f"{key}={value}")
+        found = True
+    else:
+        out.append(line)
+if not found:
+    out.append(f"{key}={value}")
+path.write_text("\n".join(out) + "\n")
+PY
+}
+
+backup_file "$DEFAULT_GRUB"
+
+case "$command" in
+    set-timeout)
+        value="${ARGS[1]:-}"
+        [[ "$value" =~ ^[0-9]+$ ]] || { printf 'Timeout must be a number\n' >&2; exit 2; }
+        ((value <= 60)) || { printf 'Timeout must be 0..60\n' >&2; exit 2; }
+        set_key GRUB_TIMEOUT "$value"
+        printf 'GRUB_TIMEOUT set to %s. Regenerate grub.cfg to apply it.\n' "$value"
+        ;;
+    set-default)
+        value="${ARGS[1]:-}"
+        [[ -n "$value" && "$value" != *$'\n'* ]] || { printf 'Invalid default entry\n' >&2; exit 2; }
+        set_key GRUB_DEFAULT "$value"
+        printf 'GRUB_DEFAULT set to %s. Regenerate grub.cfg to apply it.\n' "$value"
+        ;;
+    apply-theme)
+        [[ -f "$THEME_SOURCE/theme.txt" ]] || { printf 'Theme source missing: %s\n' "$THEME_SOURCE" >&2; exit 1; }
+        if [[ -d "$THEME_TARGET" ]]; then
+            cp -a "$THEME_TARGET" "$THEME_TARGET.bak-$STAMP"
+            printf 'backup=%s\n' "$THEME_TARGET.bak-$STAMP"
+        fi
+        mkdir -p "$THEME_TARGET"
+        cp -a "$THEME_SOURCE/theme.txt" "$THEME_TARGET/theme.txt"
+        if [[ -f "$THEME_SOURCE/background.png" ]]; then
+            cp -a "$THEME_SOURCE/background.png" "$THEME_TARGET/background.png"
+        fi
+        set_key GRUB_THEME "\"/boot/grub/themes/onyx/theme.txt\""
+        set_key GRUB_GFXMODE "1920x1080,auto"
+        set_key GRUB_TERMINAL_OUTPUT "\"gfxterm\""
+        set_key GRUB_TIMEOUT_STYLE "menu"
+        printf 'ONYX GRUB theme installed. Regenerate grub.cfg to apply it.\n'
+        ;;
+    restore-theme)
+        theme_backup="$(find /boot/grub/themes -maxdepth 1 -name 'onyx.bak-*' -type d 2>/dev/null | sort | tail -n1 || true)"
+        grub_backup="$(find /etc/default -maxdepth 1 -name 'grub.bak-*' -type f 2>/dev/null | sort | tail -n1 || true)"
+        if [[ -n "$theme_backup" ]]; then
+            rm -rf "$THEME_TARGET"
+            cp -a "$theme_backup" "$THEME_TARGET"
+            printf 'restored=%s\n' "$theme_backup"
+        elif [[ -d "$THEME_TARGET" ]]; then
+            rm -rf "$THEME_TARGET"
+            printf 'removed=%s\n' "$THEME_TARGET"
+        fi
+        if [[ -n "$grub_backup" ]]; then
+            cp -a "$grub_backup" "$DEFAULT_GRUB"
+            printf 'restored=%s\n' "$grub_backup"
+        fi
+        printf 'Previous GRUB theme configuration restored. Regenerate grub.cfg if needed.\n'
+        ;;
+    regenerate)
+        if command -v grub-mkconfig >/dev/null 2>&1; then
+            config=/boot/grub/grub.cfg
+        elif command -v grub2-mkconfig >/dev/null 2>&1; then
+            config=/boot/grub2/grub.cfg
+        else
+            printf 'grub-mkconfig is not installed\n' >&2
+            exit 1
+        fi
+        if [[ -f "$config" ]]; then
+            backup_file "$config"
+        fi
+        if command -v grub-mkconfig >/dev/null 2>&1; then
+            grub-mkconfig -o "$config"
+        else
+            grub2-mkconfig -o "$config"
+        fi
+        printf 'Regenerated %s\n' "$config"
+        ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
+esac

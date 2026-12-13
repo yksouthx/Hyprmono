@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+printf 'ONYX doctor\n'
+printf '===========\n\n'
+
+check() {
+    if command -v "$1" >/dev/null 2>&1; then
+        printf '  ok      %s\n' "$1"
+    else
+        printf '  missing %s\n' "$1"
+    fi
+}
+
+for command in Hyprland qs onyx-core greetd cage grim slurp wl-copy wpctl nmcli \
+    brightnessctl playerctl swww-daemon hyprpaper cava notify-send matugen curl jq \
+    grub-mkconfig; do
+    check "$command"
+done
+
+printf '\nConfig\n'
+printf '  hyprland: %s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"
+printf '  shell:    %s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/onyx/shell.qml"
+printf '  backend:  %s\n' "${XDG_CONFIG_HOME:-$HOME/.config}/onyx"
+if [[ -n "${ONYX_SOCKET:-}" ]]; then
+    socket="$ONYX_SOCKET"
+elif [[ -n "${XDG_RUNTIME_DIR:-}" ]]; then
+    socket="$XDG_RUNTIME_DIR/onyx/backend.sock"
+else
+    socket="/tmp/onyx-$(id -u)/backend.sock"
+fi
+printf '  socket:   %s\n' "$socket"
+
+if command -v onyx-core >/dev/null 2>&1; then
+    printf '\n'
+    onyx-core doctor || true
+fi

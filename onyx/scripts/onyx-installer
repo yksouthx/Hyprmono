@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Launch the graphical ONYX installer.
+set -Eeuo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd -- "$SCRIPT_DIR/../.." && pwd)"
+ONYX_ROOT="$REPO_ROOT/onyx"
+CORE="$ONYX_ROOT/rust-core/target/release/onyx-core"
+
+if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+    cat <<'USAGE'
+Usage: onyx-installer
+
+Launches the graphical installer with a read-only system inspection.
+If Quickshell or a graphical Wayland session is unavailable, use:
+  onyx/scripts/install.sh --dry-run
+then:
+  onyx/scripts/install.sh
+USAGE
+    exit 0
+fi
+
+if [[ ! -x "$CORE" ]]; then
+    if command -v cargo >/dev/null 2>&1; then
+        printf 'Building onyx-core for installer inspection...\n'
+        cargo build --release --manifest-path "$ONYX_ROOT/rust-core/Cargo.toml"
+    else
+        printf 'onyx-core is not built and cargo is unavailable.\n' >&2
+        printf 'Use the terminal installer: onyx/scripts/install.sh --help\n' >&2
+        exit 1
+    fi
+fi
+
+if ! command -v qs >/dev/null 2>&1; then
+    printf 'Quickshell (qs) is required for the graphical installer.\n' >&2
+    printf 'Install quickshell-git, then run onyx-installer again.\n' >&2
+    printf 'Terminal fallback: onyx/scripts/install.sh --dry-run\n' >&2
+    exit 1
+fi
+
+if [[ -z "${WAYLAND_DISPLAY:-}" && -z "${DISPLAY:-}" ]]; then
+    printf 'No graphical session detected. Use onyx/scripts/install.sh --dry-run.\n' >&2
+    exit 1
+fi
+
+export ONYX_CORE="$CORE"
+export ONYX_INSTALL_SCRIPT="$ONYX_ROOT/scripts/install.sh"
+export ONYX_REPO_ROOT="$REPO_ROOT"
+export ONYX_INSTALLER_ROOT=0
+export ONYX_TARGET_HOME="$HOME"
+ONYX_TARGET_USER="$(id -un)"
+ONYX_TARGET_UID="$(id -u)"
+ONYX_TARGET_GID="$(id -g)"
+export ONYX_TARGET_USER ONYX_TARGET_UID ONYX_TARGET_GID
+if [[ ${EUID} -eq 0 ]]; then
+    export ONYX_INSTALLER_ROOT=1
+fi
+
+exec qs -p "$ONYX_ROOT/installer/shell.qml"

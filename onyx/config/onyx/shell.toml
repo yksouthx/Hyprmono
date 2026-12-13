@@ -1,0 +1,28 @@
+# Shell defaults consumed by onyx-core. UI-specific values live in shell.json.
+bar_layout = "pill"
+bar_position = "top"
+bar_height = 38
+bar_gap = 6
+bar_auto_hide = false
+bar_show_on_all_monitors = true
+bar_modules = ["launcher", "workspaces", "active-window", "system", "tray", "notifications", "network", "audio", "battery", "clock", "control-center", "dynamic-island"]
+ui_scale = 1.0
+font_scale = 1.0
+corner_radius = 14
+animations = true
+animation_speed = 1.0
+blur = true
+opacity = 0.92
+notification_timeout = 6
+notification_position = "top-right"
+launcher_width = 720
+launcher_max_results = 8
+dashboard_enabled = true
+desktop_widgets = true
+settings_shortcut = "SUPER+ALT+S"
+
+island_enabled = true
+island_show_media = true
+island_show_profile = true
+island_width = 252
+startup_apps = []

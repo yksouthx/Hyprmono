@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+if command -v qs >/dev/null 2>&1; then
+    if qs ipc call onyx lock >/dev/null 2>&1; then
+        exit 0
+    fi
+    if ! command -v pgrep >/dev/null 2>&1 || ! pgrep -f 'qs -c onyx' >/dev/null 2>&1; then
+        qs -c onyx >/dev/null 2>&1 &
+    fi
+    for _ in $(seq 1 30); do
+        sleep 0.1
+        if qs ipc call onyx lock >/dev/null 2>&1; then
+            exit 0
+        fi
+    done
+fi
+
+if command -v loginctl >/dev/null 2>&1; then
+    exec loginctl lock-session
+fi
+
+notify-send -a Onyx "Lock unavailable" "Quickshell or loginctl is required."
+exit 1

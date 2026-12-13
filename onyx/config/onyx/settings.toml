@@ -1,0 +1,15 @@
+# ONYX general settings.
+# This file is the source of truth for the Rust backend. The shell keeps its
+# presentation settings in ~/.config/onyx/shell.json.
+
+mode = "balanced"          # balanced | visual | gaming
+theme = "obsidian"         # obsidian | ruby | purple | cream | titanium
+accent = "#d7d7d7"
+wallpaper = ""
+terminal = "kitty"
+file_manager = "thunar"
+browser = "firefox"
+editor = "kate"
+launcher_command = "onyx-launcher"
+gaming_auto = true
+gaming_classes = ["steam_app_.*", "gamescope", "^(cs2|dota2|hl2_linux)$"]

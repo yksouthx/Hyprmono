@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+export XDG_SESSION_TYPE=wayland
+export XDG_CURRENT_DESKTOP=Hyprland
+export XDG_SESSION_DESKTOP=Hyprland
+export XDG_SESSION_CLASS=user
+export PATH="$HOME/.local/bin:$PATH"
+export MOZ_ENABLE_WAYLAND=1
+export QT_QPA_PLATFORM="wayland;xcb"
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+
+if command -v Hyprland >/dev/null 2>&1; then
+    exec Hyprland "$@"
+fi
+if command -v hyprland >/dev/null 2>&1; then
+    exec hyprland "$@"
+fi
+printf 'onyx-session: Hyprland is not installed\n' >&2
+exit 1

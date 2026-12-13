@@ -1,0 +1,15 @@
+# Rust build output
+onyx/rust-core/target/
+target/
+
+# Editor and OS noise
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Local installer artifacts
+*.log
+
+# Backend runtime state
+onyx/config/onyx/hypr-profile

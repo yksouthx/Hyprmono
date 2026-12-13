@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-
 set -Eeuo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-readonly REPO_ROOT
-exec bash "$REPO_ROOT/scripts/install.sh" "$@"
+exec bash "$REPO_ROOT/onyx/scripts/install.sh" "$@"

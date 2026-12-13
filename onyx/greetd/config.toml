@@ -1,0 +1,11 @@
+# ONYX greetd configuration.
+# The greeter runs inside cage, a minimal kiosk Wayland compositor, and uses
+# Quickshell's Greetd service for authentication. PAM remains the source of
+# truth for credentials; the greeter never stores a password.
+
+[terminal]
+vt = 1
+
+[default_session]
+command = "cage -s -- /usr/bin/env qs -p /usr/share/onyx/greeter/shell.qml"
+user = "greeter"

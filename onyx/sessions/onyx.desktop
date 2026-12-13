@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=ONYX
+Comment=Hyprland session managed by ONYX
+Exec=/usr/local/bin/onyx-session
+Type=Application
+DesktopNames=Hyprland

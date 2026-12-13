@@ -1,0 +1,353 @@
+#!/usr/bin/env bash
+# Quarantine legacy HyprMono/Niri/Caffyne/Calm/Noctalia rice state so an ONYX
+# install starts from a clean user configuration. The default is reversible:
+# targets are moved into an ONYX backup directory, not permanently deleted.
+set -Eeuo pipefail
+shopt -s nullglob
+
+APP_NAME="onyx-purge-legacy"
+HOME_DIR="${ONYX_TARGET_HOME:-${HOME:-}}"
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME_DIR/.config}"
+DATA_HOME="${XDG_DATA_HOME:-$HOME_DIR/.local/share}"
+CACHE_HOME="${XDG_CACHE_HOME:-$HOME_DIR/.cache}"
+BIN_DIR="$HOME_DIR/.local/bin"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+BACKUP_ROOT="$DATA_HOME/onyx/backups/legacy-$STAMP"
+
+DRY_RUN=0
+ASSUME_YES=0
+NO_BACKUP=0
+INCLUDE_APP_CONFIGS=0
+PURGE_OLD_BACKUPS=0
+LIST_ONLY=0
+RESTORE_DIR=""
+ORIGINAL_ARGS=("$@")
+
+usage() {
+    cat <<'USAGE'
+Usage: onyx/scripts/onyx-purge-legacy [options]
+
+Quarantine user-level configuration and launchers from previous HyprMono,
+Niri, Caffyne, Calm and Noctalia rices. ONYX configuration is preserved.
+
+Options:
+  --dry-run             Print the quarantine plan without changing files
+  --yes                 Do not ask for confirmation
+  --no-backup           Delete targets permanently instead of moving them
+  --include-app-configs Also quarantine legacy app configs (fastfetch, fuzzel,
+                        fnott, kitty, fontconfig)
+  --purge-old-backups   Consolidate ~/.config-backup-* directories
+  --list                Print detected targets and exit
+  --restore DIR         Restore a manifest produced by a previous run
+  --help                Show this help
+
+Targets are moved to:
+  ~/.local/share/onyx/backups/legacy-<timestamp>/
+
+ONYX-owned paths such as ~/.config/hypr/onyx and
+~/.config/quickshell/onyx are never removed.
+USAGE
+}
+
+while (($#)); do
+    case "$1" in
+        --dry-run) DRY_RUN=1 ;;
+        --yes) ASSUME_YES=1 ;;
+        --no-backup) NO_BACKUP=1 ;;
+        --include-app-configs) INCLUDE_APP_CONFIGS=1 ;;
+        --purge-old-backups) PURGE_OLD_BACKUPS=1 ;;
+        --list) LIST_ONLY=1 ;;
+        --restore)
+            RESTORE_DIR="${2:-}"
+            shift
+            ;;
+        --help|-h) usage; exit 0 ;;
+        *) printf 'unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
+    esac
+    shift
+done
+
+info() { printf '\033[38;5;250m[%s]\033[0m %s\n' "$APP_NAME" "$*"; }
+warn() { printf '\033[38;5;221m[%s]\033[0m %s\n' "$APP_NAME" "$*"; }
+err() { printf '\033[38;5;203m[%s]\033[0m %s\n' "$APP_NAME" "$*" >&2; }
+
+if [[ -z "$HOME_DIR" || "$HOME_DIR" == "/" ]]; then
+    err "a valid home directory is required"
+    exit 1
+fi
+
+# The graphical installer runs install.sh through pkexec. Re-enter as the
+# desktop user so ownership, shell state and user configuration stay correct.
+if ((EUID == 0)); then
+    if [[ -n "${ONYX_TARGET_USER:-}" && "${ONYX_TARGET_USER}" != "root" && -n "${ONYX_TARGET_HOME:-}" ]]; then
+        exec runuser -u "$ONYX_TARGET_USER" -- env \
+            HOME="$ONYX_TARGET_HOME" \
+            XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$ONYX_TARGET_HOME/.config}" \
+            XDG_DATA_HOME="${XDG_DATA_HOME:-$ONYX_TARGET_HOME/.local/share}" \
+            XDG_CACHE_HOME="${XDG_CACHE_HOME:-$ONYX_TARGET_HOME/.cache}" \
+            bash "$0" "${ORIGINAL_ARGS[@]}"
+    fi
+    err "run this script as your desktop user, not root"
+    exit 1
+fi
+
+if ((NO_BACKUP && !ASSUME_YES)); then
+    err "--no-backup permanently deletes files and requires --yes"
+    exit 1
+fi
+
+TARGETS=()
+
+add_target() {
+    local path="${1%/}" existing
+    [[ -n "$path" && "$path" != "/" ]] || return 0
+    case "$path" in
+        "$HOME_DIR"/*|"$CONFIG_HOME"/*|"$DATA_HOME"/*|"$CACHE_HOME"/*|"$BIN_DIR"/*) ;;
+        *)
+            warn "refusing path outside allowed user directories: $path"
+            return 0
+            ;;
+    esac
+    [[ -e "$path" || -L "$path" ]] || return 0
+    for existing in "${TARGETS[@]:-}"; do
+        [[ "$existing" == "$path" ]] && return 0
+    done
+    TARGETS+=("$path")
+}
+
+add_known_tree() {
+    local path="$1"
+    [[ -e "$path" || -L "$path" ]] || return 0
+    add_target "$path"
+}
+
+is_onyx_hypr_entry() {
+    local path="$1"
+    [[ -f "$path" ]] && grep -q 'ONYX Hyprland entry point' "$path" 2>/dev/null
+}
+
+collect_targets() {
+    local root entry base
+
+    # Legacy desktop/session configuration roots.
+    add_known_tree "$CONFIG_HOME/niri"
+    add_known_tree "$CONFIG_HOME/caffyne-shell"
+    add_known_tree "$CONFIG_HOME/calm-shell"
+    add_known_tree "$CONFIG_HOME/Noctalia"
+    add_known_tree "$CONFIG_HOME/noctalia"
+    add_known_tree "$CONFIG_HOME/xdg-desktop-portal/niri-portals.conf"
+
+    # Hyprland and Quickshell are shared with ONYX. Remove legacy children only;
+    # preserve ONYX's module and shell directories and its marked entry point.
+    for root in "$CONFIG_HOME/hypr" "$CONFIG_HOME/quickshell"; do
+        [[ -e "$root" || -L "$root" ]] || continue
+        if [[ -L "$root" ]]; then
+            add_target "$root"
+            continue
+        fi
+        for entry in "$root"/*; do
+            [[ -e "$entry" || -L "$entry" ]] || continue
+            base="$(basename "$entry")"
+            [[ "$base" == "onyx" ]] && continue
+            if [[ "$base" == desktops ]] && [[ "$root" == "$CONFIG_HOME/quickshell" ]]; then
+                continue
+            fi
+            if [[ "$base" == "hyprland.lua" || "$base" == "hyprland.conf" ]] && is_onyx_hypr_entry "$entry"; then
+                continue
+            fi
+            add_target "$entry"
+        done
+    done
+
+    # Old user services and autostart entries that belong to retired rices.
+    for root in "$CONFIG_HOME/systemd/user" "$CONFIG_HOME/autostart"; do
+        [[ -d "$root" ]] || continue
+        for entry in "$root"/*; do
+            [[ -e "$entry" || -L "$entry" ]] || continue
+            base="$(basename "$entry")"
+            case "$base" in
+                *niri*|*caffyne*|*calm-shell*|*hyprmono*|*noctalia*) add_target "$entry" ;;
+            esac
+        done
+    done
+
+    # Helpers installed by the old HyprMono installer.
+    local script
+    for script in \
+        change_wallpaper.sh cpuinfo.sh desktop-diagnostics.sh fuzzel-emojis.sh \
+        gpuinfo.sh hyde hyde-shell.sh hyprmono hyprmono.sh \
+        install-caffyne-shell.sh install-calm-shell.sh launch-menu.sh \
+        launch_first_available.sh launch_terminal.sh lock-screen.sh \
+        migrate.sh performance.sh profile.sh reinstall.sh start-desktop.sh \
+        start-idle.sh start-session-services.sh start-shell.sh uninstall.sh \
+        watch-quality.sh; do
+        add_target "$BIN_DIR/$script"
+    done
+
+    # Old installer state and cloned runtimes. ONYX backups are untouched.
+    add_known_tree "$CACHE_HOME/Hyprmono"
+    add_known_tree "$DATA_HOME/Hyprmono"
+    add_known_tree "$CACHE_HOME/caffyne-shell"
+    add_known_tree "$DATA_HOME/caffyne-shell"
+    add_known_tree "$CACHE_HOME/niri"
+    add_known_tree "$DATA_HOME/niri"
+
+    if ((INCLUDE_APP_CONFIGS)); then
+        for entry in fastfetch fuzzel fnott kitty fontconfig; do
+            add_known_tree "$CONFIG_HOME/$entry"
+        done
+    fi
+}
+
+write_manifest() {
+    local src="$1" dest="$2"
+    mkdir -p "$(dirname "$BACKUP_ROOT/manifest.tsv")"
+    printf '%s\t%s\n' "$src" "$dest" >> "$BACKUP_ROOT/manifest.tsv"
+}
+
+quarantine() {
+    local src="$1" rel dest
+    rel="${src#"$HOME_DIR"/}"
+    if [[ "$rel" == "$src" ]]; then
+        rel="external/${src#/}"
+    fi
+    dest="$BACKUP_ROOT/home/$rel"
+
+    if ((LIST_ONLY)); then
+        printf '  %s\n' "$src"
+        return 0
+    fi
+
+    if ((DRY_RUN)); then
+        if ((NO_BACKUP)); then
+            printf '  + remove %s\n' "$src"
+        else
+            printf '  + quarantine %s -> %s\n' "$src" "$dest"
+        fi
+        return 0
+    fi
+
+    if ((NO_BACKUP)); then
+        rm -rf -- "$src"
+        printf '  - removed %s\n' "$src"
+        return 0
+    fi
+
+    mkdir -p "$(dirname "$dest")"
+    if [[ -e "$dest" || -L "$dest" ]]; then
+        dest="${dest}.$STAMP"
+    fi
+    mv -- "$src" "$dest"
+    write_manifest "$src" "$dest"
+    printf '  - quarantined %s\n' "$src"
+}
+
+consolidate_old_backups() {
+    local entry base dest moved=0
+    for entry in "$HOME_DIR"/.config-backup-*; do
+        [[ -e "$entry" || -L "$entry" ]] || continue
+        base="$(basename "$entry")"
+        if ((LIST_ONLY)); then
+            printf '  %s\n' "$entry"
+            continue
+        fi
+        if ((DRY_RUN)); then
+            printf '  + consolidate %s\n' "$entry"
+            continue
+        fi
+        dest="$BACKUP_ROOT/old-config-backups/$base"
+        mkdir -p "$(dirname "$dest")"
+        if ((NO_BACKUP)); then
+            rm -rf -- "$entry"
+        else
+            mv -- "$entry" "$dest"
+        fi
+        moved=$((moved + 1))
+    done
+    if ((moved > 0)); then
+        info "Consolidated $moved legacy backup directory(ies)"
+    fi
+}
+
+restore() {
+    local src="$1" manifest="$1/manifest.tsv"
+    local original backup
+    [[ -d "$src" ]] || { err "restore directory does not exist: $src"; exit 1; }
+    [[ -f "$manifest" ]] || { err "restore manifest is missing: $manifest"; exit 1; }
+
+    while IFS=$'\t' read -r original backup; do
+        [[ -n "$original" && -n "$backup" ]] || continue
+        if [[ -e "$original" || -L "$original" ]]; then
+            warn "skipping existing $original"
+            continue
+        fi
+        [[ -e "$backup" || -L "$backup" ]] || continue
+        (
+            cd /
+            [[ "$(realpath -m -- "$backup")" == "$(realpath -m -- "$src")"/* ]] || exit 10
+        ) || { warn "skipping backup outside restore root: $backup"; continue; }
+        mkdir -p "$(dirname "$original")"
+        mv -- "$backup" "$original"
+        printf '  + restored %s\n' "$original"
+    done < "$manifest"
+    info "Restore complete from $src"
+}
+
+if [[ -n "$RESTORE_DIR" ]]; then
+    restore "$RESTORE_DIR"
+    exit 0
+fi
+
+collect_targets
+
+if ((PURGE_OLD_BACKUPS && (LIST_ONLY || DRY_RUN))); then
+    consolidate_old_backups
+fi
+
+if ((LIST_ONLY)); then
+    info "Detected legacy targets under $HOME_DIR"
+    for target in "${TARGETS[@]:-}"; do
+        quarantine "$target"
+    done
+    if ((${#TARGETS[@]} == 0)); then
+        info "No legacy rice targets found."
+    fi
+    exit 0
+fi
+
+if ((${#TARGETS[@]} == 0 && !PURGE_OLD_BACKUPS)); then
+    info "No legacy rice targets found under $HOME_DIR."
+    exit 0
+fi
+
+info "Detected ${#TARGETS[@]} legacy rice path(s)"
+for target in "${TARGETS[@]}"; do
+    printf '  %s\n' "$target"
+done
+
+if ((!ASSUME_YES && !DRY_RUN)); then
+    printf '\nThis will quarantine the paths above. ONYX-owned paths are kept.\n'
+    printf 'Type PURGE to continue: '
+    read -r answer || exit 1
+    [[ "$answer" == "PURGE" ]] || { info "cancelled"; exit 0; }
+fi
+
+if ((DRY_RUN)); then
+    info "dry run: no files will be moved"
+    exit 0
+fi
+
+if ((PURGE_OLD_BACKUPS)); then
+    consolidate_old_backups
+fi
+
+for target in "${TARGETS[@]}"; do
+    quarantine "$target"
+done
+
+if ((NO_BACKUP)); then
+    info "Legacy rice paths removed permanently."
+else
+    info "Legacy rice paths quarantined under $BACKUP_ROOT"
+    info "Restore with: $0 --restore $BACKUP_ROOT"
+fi

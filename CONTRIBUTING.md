@@ -1,55 +1,93 @@
-# Contributing to HyprMono
+# Contributing to ONYX
 
-First off, thank you for considering contributing to HyprMono! It's people like you that make the open-source community such an amazing place to learn, inspire, and create.
+ONYX is an independent Arch Linux desktop environment built on Hyprland,
+Quickshell/QML and a Rust backend. Contributions should preserve the current
+architecture, the low-resource target and the existing user's configuration.
 
-## ◈ Code of Conduct
+## Code of conduct
 
-By participating in this project, you are expected to uphold our Code of Conduct:
 - Use welcoming and inclusive language.
 - Be respectful of differing viewpoints and experiences.
 - Gracefully accept constructive criticism.
 - Focus on what is best for the community.
 - Show empathy towards other community members.
 
-## ◈ How Can I Contribute?
+## Reporting bugs
 
-### Reporting Bugs
-- Check the [Issues](https://github.com/s0uth09/Hyprmono/issues) to see if the bug has already been reported.
-- If not, open a new issue. Clearly describe the problem, including steps to reproduce it and your system environment (especially your Niri version).
+Check the repository issues first. If the problem is new, include:
 
-### Suggesting Enhancements
-- Open an issue to discuss your idea before putting in the work.
-- Provide a clear and concise description of the proposed enhancement.
+- ONYX commit or release;
+- Arch Linux version, Hyprland version and Quickshell version;
+- whether the issue is in the shell, compositor, backend, greeter, installer or
+  GRUB integration;
+- exact reproduction steps and relevant logs (`onyx-doctor`, `qs -c onyx`,
+  `hyprctl configerrors`, `journalctl --user`).
 
-### Pull Requests
-1. Fork the repository.
-2. Create a new branch for your feature or fix: `git checkout -b feature/your-feature-name`.
-3. Ensure your changes follow the existing monochrome aesthetic and modular file structure.
-4. Commit your changes with clear, descriptive commit messages.
-5. Push to your branch and open a Pull Request against the `master` branch.
+Do not include passwords, tokens, private screenshots or full home-directory
+dumps.
 
-## ◈ Style Guidelines
+## Proposing changes
 
-### Configuration Format
-- Maintain the **monochrome aesthetic**. No colors outside the established grayscale palette.
-- Keep configurations **modular**. If a section becomes too large, split it into a separate file in the appropriate subdirectory.
-- The supported compositor configuration is Niri KDL under `config/Niri/niri/`.
-- Use **descriptive comments** to explain what specific settings do.
+Open an issue before a large change. Keep the scope focused:
 
-### Scripting
-- All shell scripts should include a proper shebang (e.g., `#!/usr/bin/env bash`).
-- Use `set -Eeuo pipefail` for robustness where applicable.
-- Ensure scripts are executable before committing.
-- Run `scripts/watch-quality.sh` to check and test on startup, then re-run
-  checks as files change. Semantic issues are reported and must be fixed
-  manually. Pass `--format` to also format changed shell scripts with `shfmt`
-  (4-space indent); it is off by default so saving never rewrites a file. Use
-  `scripts/watch-quality.sh --once` for a single validation pass.
-- Run the whole suite with `for t in tests/test-*.sh; do bash "$t"; done` as a
-  normal user. Tests that need Lua or `shellcheck` skip themselves
-  when the tool is missing, and the installer tests skip when run as root.
+- one authoritative implementation per desktop feature;
+- no reintroduction of Niri, Noctalia, Caffyne, Calm or legacy Lua configs;
+- modular files under `onyx/` rather than new root-level configuration;
+- no new background daemons unless the backend or shell cannot own the work;
+- preserve the dark, low-contrast ONYX visual language.
 
-## ◈ Questions?
-If you have any questions, feel free to open an issue for discussion.
+## Pull requests
 
-Thank you for your contribution!
+1. Fork the repository and create a feature branch.
+2. Keep commits logical and descriptive.
+3. Do not overwrite an existing ONYX or user configuration path.
+4. Add or update tests for behavior changes.
+5. Run the validation commands below.
+6. Open a pull request against `master`.
+
+## Style
+
+### QML and Quickshell
+
+- Keep presentation in `onyx/shell/`; use `Theme`, `PanelSurface`,
+  `ActionRow`, `ChoiceRow`, `InfoRow`, `SliderRow`, `TextFieldRow` and
+  `ToggleRow` instead of duplicating controls.
+- Use Quickshell services for Hyprland, audio, networking, Bluetooth, UPower,
+  MPRIS, tray and notifications.
+- Avoid polling from QML. Add backend data instead.
+- Use short transitions and inexpensive surfaces; target Intel UHD 620.
+
+### Rust
+
+- Keep modules separated by responsibility under `onyx/rust-core/src/`.
+- Use async I/O for process, socket and filesystem work where appropriate.
+- Run `cargo fmt`, `cargo clippy --all-targets -- -D warnings` and
+  `cargo test`.
+- Do not add a dependency unless a retained module uses it.
+
+### Shell scripts
+
+- Use `#!/usr/bin/env bash` and `set -Eeuo pipefail`.
+- Quote paths and preserve dry-run/backup behavior.
+- Never modify `/etc/default/grub`, `/boot/grub`, greetd or user files without
+  an explicit confirmation path and a backup.
+- Run ShellCheck at warning severity.
+
+## Validation
+
+```sh
+cargo fmt --check --manifest-path onyx/rust-core/Cargo.toml
+cargo clippy --manifest-path onyx/rust-core/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path onyx/rust-core/Cargo.toml
+bash tests/test-onyx.sh
+python3 tests/test-onyx-features.py
+./install.sh --dry-run --no-deps --no-greetd --no-grub --skip-build
+```
+
+The QML shell needs a real Wayland session for runtime validation. State
+clearly when a graphical check could not be run.
+
+## Questions
+
+Open an issue for design discussion. Architecture and audit details are in
+`onyx/docs/`.
