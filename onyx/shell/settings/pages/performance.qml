@@ -14,6 +14,7 @@ PageShell {
         options: [
             { "value": "balanced", "label": "Balanced" },
             { "value": "visual", "label": "Visual" },
+            { "value": "minimal", "label": "Minimal" },
             { "value": "gaming", "label": "Gaming" }
         ]
         value: Settings.mode
@@ -22,7 +23,7 @@ PageShell {
 
     Text {
         width: parent.width
-        text: "Balanced keeps sampling at 1 s. Visual may sample faster and allows more motion. Gaming slows sampling and suppresses effects while a matching fullscreen game is focused."
+        text: "Balanced keeps sampling at 1 s. Visual may sample faster and allows more motion. Minimal turns off compositor animations, blur and the audio visualizer and samples half as often. Gaming slows sampling and suppresses effects while a matching fullscreen game is focused."
         color: Theme.muted
         font.family: Theme.bodyFont
         font.pixelSize: Theme.fs(9)

@@ -1,0 +1,13 @@
+[onyx] ONYX installer - repository: @REPO@
+[onyx] Installing user configuration
+[onyx] keeping existing @WORK@/home-foreign/.config/onyx/shell.toml
+[onyx] existing @WORK@/home-foreign/.config/onyx has no ONYX marker; leaving it unowned
+[onyx] keeping existing @WORK@/home-foreign/.config/hypr/hyprland.lua (use --force-config to replace it)
+[onyx] Add 'require("onyx.init")' to your Hyprland Lua entry point to use the ONYX modules.
+[onyx] keeping existing @WORK@/home-foreign/.config/hypr/hyprland.conf; Hyprland 0.57+ prefers hyprland.lua.
+[onyx] keeping existing @WORK@/home-foreign/.config/quickshell/onyx (use --force-config to replace it)
+[onyx] Skipping build; looking for an existing onyx-core
+[onyx] Installation complete.
+[onyx] Log out and start the ONYX Hyprland session, or reboot to use the greeter.
+[onyx] Backups: @WORK@/home-foreign/.local/share/onyx/backups/20260101-000001
+exit: 0

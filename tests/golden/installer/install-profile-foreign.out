@@ -1,0 +1,11 @@
+[onyx] ONYX installer - repository: @REPO@
+[onyx] profile: minimal
+[onyx] Installing user configuration
+[onyx] keeping existing @WORK@/home-profile-foreign/.config/onyx/settings.toml
+[onyx] existing @WORK@/home-profile-foreign/.config/onyx has no ONYX marker; leaving it unowned
+[onyx] @WORK@/home-profile-foreign/.config/onyx is not managed by ONYX, so the profile was not changed. Run: onyx-core profile set minimal
+[onyx] Skipping build; looking for an existing onyx-core
+[onyx] Installation complete.
+[onyx] Log out and start the ONYX Hyprland session, or reboot to use the greeter.
+[onyx] Backups: @WORK@/home-profile-foreign/.local/share/onyx/backups/20260101-000001
+exit: 0

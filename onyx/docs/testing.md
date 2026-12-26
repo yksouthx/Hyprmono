@@ -100,14 +100,46 @@ installed:
 qs -c onyx
 ```
 
-If `qmllint` is available, syntax-check every QML file. Quickshell's import
-modules are runtime-provided, so plain `qmllint` reports unresolved
-`Quickshell.*`/`qs` imports; treat only parser, syntax, and malformed-literal
-diagnostics as failures:
+### QML gate
+
+`tests/qml-gate.py` validates every QML file under `onyx/shell`, `onyx/greeter`
+and `onyx/installer`. It runs as part of `tests/test-onyx-features.py`, and can
+be run on its own:
 
 ```sh
-qmllint $(find onyx -name '*.qml')
+python3 tests/qml-gate.py            # syntax gate
+python3 tests/qml-gate.py --strict   # also fail on semantic qmllint diagnostics
+python3 tests/test-qml-gate.py       # tests of the gate itself
 ```
+
+It does not use `qmllint`'s exit code. On distro Qt 6.4 that exit code is
+non-zero even for a valid file (a packaging warning about missing builtins), and
+every `Quickshell.*`/`qs` import is unresolved on a machine without Quickshell.
+Instead each file gets one of three verdicts:
+
+| Verdict | Meaning | Effect |
+| --- | --- | --- |
+| Source failure | `qmlformat` cannot parse the file, or `qmllint` reports a parse error. `qmlformat` parses without resolving imports, so this verdict does not depend on installed modules | Fails (exit 1) |
+| Missing dependency | An import did not resolve, or `qmllint` reported a packaging problem | Reported, never fails. Semantic results for that file are not evaluated |
+| Semantic diagnostic | Any other `qmllint` diagnostic on a file whose imports all resolved | Informational. Fails only with `--strict` |
+
+Before judging the repository the gate runs three canary fixtures in
+`tests/fixtures/qml/` (valid, syntax error, unresolved import). If they are
+misclassified the gate exits 2: the toolchain cannot be trusted. Exit 2 also
+means a required tool is missing.
+
+- Without `qmlformat` and `qmllint` the gate prints `SKIPPED` and exits 0. Set
+  `ONYX_REQUIRE_QML_TOOLS=1` (CI does) or pass `--require-tools` to make that an
+  error.
+- `QMLFORMAT` and `QMLLINT` select tool paths; the value `none` declares a tool
+  absent.
+- On this repository without Quickshell installed every file has unresolved
+  imports, so only the syntax verdict is meaningful. `--strict` is intended for
+  machines where Quickshell's QML modules resolve; it has been verified against
+  fixtures only, not against the shell itself.
+
+A passing gate means the QML parses. It does not mean the shell runs: that
+needs a real Quickshell session.
 
 On a Debian development host the command-line validator and QtQuick modules can
 be installed with:
@@ -196,3 +228,29 @@ For an end-to-end check that the installer wires the cleanup before deployment:
 ./install.sh --dry-run --purge-legacy --yes --no-deps --no-greetd --no-grub
 ./install.sh --purge-legacy --yes --no-deps --no-greetd --no-grub
 ```
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on pushes to `master`/`main` and on pull
+requests:
+
+| Job | What it runs |
+| --- | --- |
+| `onyx` | `cargo fmt --check`, `cargo clippy --locked -D warnings`, then `tests/test-onyx.sh` (Rust tests, shell and Lua checks, installer/uninstaller, QML gate and its tests) |
+| `msrv` | `cargo test --locked` on the minimum supported Rust version |
+
+Reproducibility rules:
+
+- The Rust toolchain is pinned by the action ref (`dtolnay/rust-toolchain@1.91.1`
+  for `onyx`, `@1.85.1` for `msrv`). A new Rust release cannot change CI results
+  on its own. Bump the pin deliberately, after running fmt, clippy and the tests
+  locally, and keep the `msrv` pin at or above `rust-version` in
+  `onyx/rust-core/Cargo.toml`.
+- Cargo runs with `--locked`, so `Cargo.lock` must be committed in sync with
+  `Cargo.toml`.
+- `ONYX_REQUIRE_QML_TOOLS=1` makes a missing `qmlformat`/`qmllint` a failure
+  instead of a silent skip.
+
+What CI does not cover: a graphical Quickshell or Hyprland session. A green run
+means the code parses, lints, passes its unit and structure tests and installs
+into a temporary prefix. It does not mean the shell renders or behaves correctly.

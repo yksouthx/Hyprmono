@@ -66,7 +66,7 @@ async fn run() -> Result<()> {
         "mode" => {
             let mode = args
                 .get(1)
-                .context("usage: onyx-core mode <balanced|visual|gaming>")?;
+                .context("usage: onyx-core mode <balanced|visual|minimal|gaming>")?;
             let event = client::action("mode", None, Some(mode), None).await?;
             print_action(&event)
         }
@@ -127,10 +127,18 @@ async fn run() -> Result<()> {
             print_action(&event)
         }
         "inspect" => {
-            let report = onyx_core::inspect::inspect();
-            println!("{}", serde_json::to_string_pretty(&report)?);
+            let config_home = parse_flag_path(&args[1..], "--config-home")
+                .unwrap_or_else(onyx_core::inspect::default_config_home);
+            let dir = parse_config_dir(&args[1..]).unwrap_or_else(config::config_dir);
+            let report = onyx_core::inspect::inspect_at(&config_home, &dir);
+            if args[1..].iter().any(|arg| arg == "--shell") {
+                print!("{}", onyx_core::inspect::shell_summary(&report));
+            } else {
+                println!("{}", serde_json::to_string_pretty(&report)?);
+            }
             Ok(())
         }
+        "profile" => profile_command(&args[1..]).await,
         "grub-info" => {
             let report = onyx_core::grub::inspect();
             println!("{}", serde_json::to_string_pretty(&report)?);
@@ -271,16 +279,96 @@ fn parse_setup_options(args: &[String]) -> Result<SetupOptions> {
 }
 
 fn parse_config_dir(args: &[String]) -> Option<PathBuf> {
+    parse_flag_path(args, "--config-dir")
+}
+
+/// The value of `--flag VALUE` or `--flag=VALUE`.
+fn parse_flag_path(args: &[String], flag: &str) -> Option<PathBuf> {
     let mut iter = args.iter();
     while let Some(arg) = iter.next() {
-        if arg == "--config-dir" {
+        if arg == flag {
             return iter.next().map(PathBuf::from);
         }
-        if let Some(value) = arg.strip_prefix("--config-dir=") {
+        if let Some(value) = arg
+            .strip_prefix(flag)
+            .and_then(|rest| rest.strip_prefix('='))
+        {
             return Some(PathBuf::from(value));
         }
     }
     None
+}
+
+/// Positional arguments: everything that is not a `--flag` or the value after
+/// `--config-dir`.
+fn positional(args: &[String]) -> Vec<&str> {
+    let mut result = Vec::new();
+    let mut skip_value = false;
+    for arg in args {
+        if skip_value {
+            skip_value = false;
+        } else if arg == "--config-dir" {
+            skip_value = true;
+        } else if !arg.starts_with("--") {
+            result.push(arg.as_str());
+        }
+    }
+    result
+}
+
+const PROFILE_USAGE: &str =
+    "usage: onyx-core profile <list | show | recommend | set NAME> [--config-dir DIR]";
+
+async fn profile_command(args: &[String]) -> Result<()> {
+    let dir = parse_config_dir(args).unwrap_or_else(config::config_dir);
+    let words = positional(args);
+    match words.first().copied() {
+        Some("list") => {
+            for info in onyx_core::profile::profiles() {
+                let note = if info.installable {
+                    ""
+                } else {
+                    " (runtime mode)"
+                };
+                println!("{:<9} {}{note}", info.name, info.summary);
+            }
+            Ok(())
+        }
+        Some("show") => {
+            let settings = Settings::load(&dir);
+            println!("profile: {}", settings.general.mode);
+            println!("sample interval: {} ms", settings.sample_interval());
+            Ok(())
+        }
+        Some("recommend") => {
+            let system = onyx_core::inspect::system_report();
+            let advice =
+                onyx_core::profile::recommend(system.memory.total_mib, system.cpu.logical_cores);
+            println!("{}\t{}", advice.profile, advice.reason);
+            Ok(())
+        }
+        Some("set") => {
+            let name = words.get(1).copied().context(PROFILE_USAGE)?;
+            anyhow::ensure!(
+                config::MODES.contains(&name),
+                "unknown profile: {name} (choose one of: {})",
+                config::MODES.join(", ")
+            );
+            let settings = Settings::load(&dir);
+            let socket = config::socket_path(&settings);
+            // A running daemon applies the change to the live shell and
+            // persists it; without one the file is edited directly.
+            if tokio::net::UnixStream::connect(&socket).await.is_ok() {
+                let event = client::action("mode", None, Some(name), None).await?;
+                print_action(&event)
+            } else {
+                config::set_profile(&dir, name)?;
+                println!("profile set to {name}; the shell uses it the next time it starts");
+                Ok(())
+            }
+        }
+        _ => anyhow::bail!(PROFILE_USAGE),
+    }
 }
 
 fn print_status(event: &Value) {
@@ -403,7 +491,9 @@ Commands:\n\
   get <target>                Get system, settings, wallpapers, weather, updates, hyprland, capabilities\n\
   ipc <json>                  Send a raw JSON request\n\
   wallpaper <path> [monitor]  Set a wallpaper\n\
-  mode <mode>                 balanced, visual, gaming\n\
+  mode <mode>                 balanced, visual, minimal, gaming\n\
+  profile <list|show|set|recommend>\n\
+                              Profiles: list, show current, switch, hardware advice\n\
   theme <theme> [accent]      obsidian, ruby, purple, cream, titanium\n\
   reload                      Reload configuration\n\
   updates                     Print cached package update status\n\
@@ -414,7 +504,8 @@ Commands:\n\
   volume <value>              wpctl value, e.g. 5%+ or 0.5\n\
   dispatch <command>          Hyprland dispatcher\n\
   list-wallpapers             List wallpapers\n\
-  inspect                     Print hardware and dependency inspection JSON\n\
+  inspect [--shell]           Print hardware, desktop and dependency inspection\n\
+                              (JSON, or key=value lines with --shell)\n\
   grub-info                   Print bootloader and GRUB inspection JSON\n\
   setup [options]             Persist installer/first-run setup choices\n\
   validate                    Validate persisted TOML configuration\n\

@@ -61,8 +61,8 @@ Open an issue before a large change. Keep the scope focused:
 
 - Keep modules separated by responsibility under `onyx/rust-core/src/`.
 - Use async I/O for process, socket and filesystem work where appropriate.
-- Run `cargo fmt`, `cargo clippy --all-targets -- -D warnings` and
-  `cargo test`.
+- Run `cargo fmt`, `cargo clippy --locked --all-targets -- -D warnings` and
+  `cargo test --locked`.
 - Do not add a dependency unless a retained module uses it.
 
 ### Shell scripts
@@ -77,15 +77,24 @@ Open an issue before a large change. Keep the scope focused:
 
 ```sh
 cargo fmt --check --manifest-path onyx/rust-core/Cargo.toml
-cargo clippy --manifest-path onyx/rust-core/Cargo.toml --all-targets -- -D warnings
-cargo test --manifest-path onyx/rust-core/Cargo.toml
+cargo clippy --locked --manifest-path onyx/rust-core/Cargo.toml --all-targets -- -D warnings
+cargo test --locked --manifest-path onyx/rust-core/Cargo.toml
 bash tests/test-onyx.sh
-python3 tests/test-onyx-features.py
+python3 tests/test-qml-gate.py
+python3 tests/check-doc-links.py
 ./install.sh --dry-run --no-deps --no-greetd --no-grub --skip-build
 ```
 
 The QML shell needs a real Wayland session for runtime validation. State
 clearly when a graphical check could not be run.
+
+## Licensing and AI assistance
+
+Hyprmono is MIT-licensed. Do not copy code from GPL-licensed projects, including
+Caelestia Shell and end4pC++, into this repository; use them for ideas only and
+re-implement independently. Record any third-party material you add in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). AI-assisted contributions are
+welcome and held to the same standard; see [AI_USAGE.md](AI_USAGE.md).
 
 ## Questions
 

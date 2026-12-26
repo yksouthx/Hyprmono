@@ -12,7 +12,7 @@ Singleton {
     property bool running: false
     property string lastError: ""
 
-    readonly property bool active: root.holds > 0 && Settings.cavaEnabled && !Onyx.gamingActive && Backend.has("cava")
+    readonly property bool active: root.holds > 0 && Settings.cavaEnabled && !Onyx.gamingActive && !Onyx.minimalProfile && Backend.has("cava")
 
     function hold() {
         root.holds++;

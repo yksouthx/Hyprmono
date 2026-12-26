@@ -19,7 +19,7 @@ greetd ──► cage ──► Quickshell greeter ──► Hyprland
 | --- | --- | --- |
 | Hyprland | `onyx/config/hypr/` | Compositor, monitor/input configuration, keybinds, window rules, startup |
 | Shell | `onyx/shell/` | Bars, launcher, panels, notifications, widgets, settings UI |
-| Backend | `onyx/rust-core/` | Hyprland IPC, system sampling, audio/network commands, wallpaper, weather, package update checks, configuration persistence |
+| Backend | `onyx/rust-core/` | Hyprland IPC, system sampling, audio/network commands, wallpaper, weather, package update checks, configuration persistence, read-only desktop detection (`detect.rs`) and the profile list (`profile.rs`) |
 | Session | `onyx/scripts/`, `onyx/sessions/`, `onyx/greetd/` | Session wrapper, greetd integration, helper commands |
 | Installer | `onyx/installer/`, `onyx/scripts/onyx-installer` | Quickshell review/apply window and shared safe installer |
 | Boot | `onyx/grub/` | GRUB theme and safe `/etc/default/grub` updates |

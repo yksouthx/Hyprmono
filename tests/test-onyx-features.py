@@ -3,8 +3,8 @@
 
 from __future__ import annotations
 
+import os
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -178,7 +178,10 @@ update_server = (ROOT / "onyx" / "rust-core" / "src" / "server.rs").read_text()
 if 'require_confirm(confirm, "installing system updates")' not in update_server:
     fail("system updates are not gated by explicit confirmation")
 
-installer_script = (ROOT / "onyx" / "scripts" / "install.sh").read_text()
+installer_dir = ROOT / "onyx" / "scripts"
+installer_script = "\n".join(
+    path.read_text() for path in [installer_dir / "install.sh", *sorted((installer_dir / "lib").glob("*.sh"))]
+)
 for token in ["--dry-run", "--optional", "--no-grub", "--purge-legacy", "backup_path", "onyx-grub"]:
     if token not in installer_script:
         fail(f"installer is missing {token}")
@@ -192,19 +195,16 @@ for token in ["--purge-legacy", "Quarantine legacy rices"]:
     if token not in installer_text:
         fail(f"graphical installer is missing {token}")
 
-qmllint = shutil.which("qmllint")
-if qmllint is None and Path("/usr/lib/qt6/bin/qmllint").is_file():
-    qmllint = "/usr/lib/qt6/bin/qmllint"
-if qmllint:
-    qml_files = sorted(path for root in QML_ROOTS for path in root.rglob("*.qml"))
-    result = subprocess.run([qmllint, *map(str, qml_files)], text=True, capture_output=True)
-    if result.returncode != 0:
-        detail = "\n".join(
-            line for line in (result.stdout + result.stderr).splitlines()
-            if line.startswith("Error") or "Expected token" in line or "Syntax error" in line
-        )
-        fail("qmllint rejected QML:\n" + (detail or result.stdout[-2000:] + result.stderr[-2000:]))
-else:
-    print("qmllint not installed; skipped QML parser validation.")
+# QML validity is decided by tests/qml-gate.py, which separates source failures
+# from missing Qt/Quickshell modules. qmllint's exit code is not used: it is
+# non-zero for valid files on distro Qt. CI sets ONYX_REQUIRE_QML_TOOLS=1 so a
+# missing tool fails instead of silently validating nothing.
+gate_command = [sys.executable, str(ROOT / "tests" / "qml-gate.py")]
+if os.environ.get("ONYX_REQUIRE_QML_TOOLS") == "1":
+    gate_command.append("--require-tools")
+gate = subprocess.run(gate_command, text=True, capture_output=True)
+print(gate.stdout, end="")
+if gate.returncode != 0:
+    fail("QML gate failed (exit %d):\n%s" % (gate.returncode, gate.stderr.strip()))
 
 print("ONYX UI, setup, settings, installer and GRUB checks passed.")

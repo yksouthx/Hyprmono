@@ -44,7 +44,7 @@ pub enum ServerEvent {
         data: Box<SystemSnapshot>,
     },
     Settings {
-        data: Settings,
+        data: Box<Settings>,
     },
     Wallpapers {
         data: Vec<String>,
@@ -193,6 +193,22 @@ mod tests {
         let request: ClientRequest =
             serde_json::from_str(r#"{"type":"dispatch","command":"workspace 2"}"#).unwrap();
         assert!(matches!(request, ClientRequest::Dispatch { .. }));
+    }
+
+    #[test]
+    fn settings_event_keeps_flat_wire_format() {
+        // Settings is boxed to keep ServerEvent small; Box must not change
+        // the JSON the shell parses: {"type":"settings","data":{...}}.
+        let event = ServerEvent::Settings {
+            data: Box::new(Settings::default()),
+        };
+        let value: serde_json::Value = serde_json::to_value(&event).unwrap();
+        assert_eq!(value["type"], "settings");
+        assert!(value["data"].is_object());
+        assert_eq!(
+            value["data"],
+            serde_json::to_value(Settings::default()).unwrap()
+        );
     }
 
     #[test]

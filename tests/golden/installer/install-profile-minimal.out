@@ -1,0 +1,10 @@
+[onyx] ONYX installer - repository: @REPO@
+[onyx] profile: minimal
+[onyx] Installing user configuration
+[onyx] profile set to minimal in @WORK@/home-profile-minimal/.config/onyx/settings.toml
+[onyx] Skipping build; looking for an existing onyx-core
+[onyx] Installation complete.
+[onyx] Profile: minimal. Switch it any time with: onyx-core profile set <name>
+[onyx] Log out and start the ONYX Hyprland session, or reboot to use the greeter.
+[onyx] Backups: @WORK@/home-profile-minimal/.local/share/onyx/backups/20260101-000001
+exit: 0

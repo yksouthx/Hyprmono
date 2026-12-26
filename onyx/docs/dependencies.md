@@ -3,6 +3,11 @@
 ONYX targets Arch Linux. The installer can install the official packages, but
 Quickshell is currently distributed through the AUR.
 
+The machine-readable list is `onyx/config/packages.tsv`. The installer installs
+from it and `onyx-core inspect` reports on it; this page is the explanation and
+is checked against it by `tests/test-installer.sh` (every package in the manifest
+must be mentioned here).
+
 ## Required
 
 | Package | Why |

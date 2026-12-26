@@ -24,7 +24,11 @@ Singleton {
     readonly property string activeTitle: root.activeToplevel && root.activeToplevel.title ? root.activeToplevel.title : ""
     readonly property bool gamingActive: Settings.gamingAuto && root.fullscreenActive && root.isGame(root.activeClass)
     readonly property string effectiveMode: root.gamingActive ? "gaming" : Settings.mode
-    readonly property bool reducedMotion: root.effectiveMode === "gaming" || !Settings.animations
+    // The Minimal profile (profiles.tsv) trades effects for resources: no
+    // compositor animations or blur, no audio visualizer. Gaming implies the
+    // same while a game is focused, so effectiveMode never reports both.
+    readonly property bool minimalProfile: root.effectiveMode === "minimal"
+    readonly property bool reducedMotion: root.effectiveMode === "gaming" || root.minimalProfile || !Settings.animations
 
     readonly property var zoneLeft: ["launcher", "workspaces", "active-window"]
     readonly property var zoneCenter: ["dynamic-island"]

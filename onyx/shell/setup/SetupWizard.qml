@@ -749,6 +749,7 @@ PanelWindow {
                 options: [
                     { "value": "balanced", "label": "Balanced" },
                     { "value": "visual", "label": "Visual" },
+                    { "value": "minimal", "label": "Minimal" },
                     { "value": "gaming", "label": "Gaming" }
                 ]
                 value: Settings.mode
@@ -757,7 +758,7 @@ PanelWindow {
 
             Text {
                 width: parent.width
-                text: "Balanced is the default for the Intel UHD 620 target. Visual allows faster sampling and more motion. Gaming slows sampling and disables effects while a game is focused."
+                text: "Balanced is the default for the Intel UHD 620 target. Visual allows faster sampling and more motion. Minimal turns off compositor animations, blur and the audio visualizer and samples half as often. Gaming slows sampling and disables effects while a game is focused."
                 color: Theme.muted
                 font.family: Theme.bodyFont
                 font.pixelSize: Theme.fs(9)

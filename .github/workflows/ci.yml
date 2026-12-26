@@ -10,7 +10,12 @@ permissions:
 
 jobs:
   onyx:
+    name: Validate Hyprmono
     runs-on: ubuntu-latest
+    env:
+      # A missing qmlformat/qmllint must fail the run, not silently skip QML
+      # validation. See onyx/docs/DEVELOPMENT.md ("QML gate").
+      ONYX_REQUIRE_QML_TOOLS: "1"
     steps:
       - uses: actions/checkout@v7
 
@@ -19,8 +24,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y shellcheck python3 lua5.4 qt6-declarative-dev-tools
 
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+      # The action ref is the toolchain version, so a new Rust release cannot
+      # change CI results without a change in this repository. Bump it
+      # deliberately, after running fmt, clippy and the tests locally.
+      - name: Install Rust toolchain (pinned)
+        uses: dtolnay/rust-toolchain@1.91.1
         with:
           components: rustfmt, clippy
 
@@ -28,7 +36,20 @@ jobs:
         run: cargo fmt --check --manifest-path onyx/rust-core/Cargo.toml
 
       - name: Lint Rust backend
-        run: cargo clippy --manifest-path onyx/rust-core/Cargo.toml --all-targets -- -D warnings
+        run: cargo clippy --locked --manifest-path onyx/rust-core/Cargo.toml --all-targets -- -D warnings
 
-      - name: Validate ONYX
+      - name: Validate (Rust tests, installer, Lua, QML gate)
         run: bash tests/test-onyx.sh
+
+  msrv:
+    name: Rust minimum supported version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Keep this at or above `rust-version` in onyx/rust-core/Cargo.toml.
+      - name: Install Rust toolchain (minimum supported version)
+        uses: dtolnay/rust-toolchain@1.85.1
+
+      - name: Test on the minimum supported version
+        run: cargo test --locked --manifest-path onyx/rust-core/Cargo.toml

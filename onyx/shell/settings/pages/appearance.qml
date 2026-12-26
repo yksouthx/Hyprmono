@@ -82,6 +82,7 @@ PageShell {
         options: [
             { "value": "balanced", "label": "Balanced" },
             { "value": "visual", "label": "Visual" },
+            { "value": "minimal", "label": "Minimal" },
             { "value": "gaming", "label": "Gaming" }
         ]
         value: Settings.mode

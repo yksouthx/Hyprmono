@@ -1,0 +1,35 @@
+[onyx] ONYX installer - repository: @REPO@
+[onyx] dry run: no files will be changed
+[onyx] detected: login manager none; Hyprland not installed; Quickshell not installed; 3000 MiB RAM, 4 logical cores
+[onyx] suggested profile: minimal (3000 MiB of RAM is at or below the 4096 MiB threshold)
+[onyx] profile: minimal
+[onyx] Installing user configuration
+  + mkdir -p @WORK@/home-profile-auto/.config/onyx @WORK@/home-profile-auto/.config/hypr @WORK@/home-profile-auto/.config/quickshell @WORK@/home-profile-auto/.local/bin
+  + install -Dm644 @REPO@/onyx/config/onyx/backend.toml @WORK@/home-profile-auto/.config/onyx/backend.toml
+  + install -Dm644 @REPO@/onyx/config/onyx/settings.toml @WORK@/home-profile-auto/.config/onyx/settings.toml
+  + install -Dm644 @REPO@/onyx/config/onyx/shell.toml @WORK@/home-profile-auto/.config/onyx/shell.toml
+  + install -Dm644 @REPO@/onyx/config/onyx/theme.toml @WORK@/home-profile-auto/.config/onyx/theme.toml
+  + install -Dm644 @REPO@/onyx/config/onyx/widgets.toml @WORK@/home-profile-auto/.config/onyx/widgets.toml
+  + install -Dm644 @REPO@/onyx/config/onyx/cava.conf @WORK@/home-profile-auto/.config/onyx/cava.conf
+  + touch @WORK@/home-profile-auto/.config/onyx/.onyx
+  + set mode = "minimal" in @WORK@/home-profile-auto/.config/onyx/settings.toml
+  + install -Dm644 @REPO@/onyx/config/hypr/hyprland.lua @WORK@/home-profile-auto/.config/hypr/hyprland.lua
+  + cp -a @REPO@/onyx/config/hypr/onyx @WORK@/home-profile-auto/.config/hypr/onyx
+  + touch @WORK@/home-profile-auto/.config/hypr/onyx/.onyx
+  + cp -a @REPO@/onyx/shell @WORK@/home-profile-auto/.config/quickshell/onyx
+  + touch @WORK@/home-profile-auto/.config/quickshell/onyx/.onyx
+  + install -Dm755 @REPO@/onyx/scripts/onyx-launcher @WORK@/home-profile-auto/.local/bin/onyx-launcher
+  + install -Dm755 @REPO@/onyx/scripts/onyx-lock @WORK@/home-profile-auto/.local/bin/onyx-lock
+  + install -Dm755 @REPO@/onyx/scripts/onyx-screenshot @WORK@/home-profile-auto/.local/bin/onyx-screenshot
+  + install -Dm755 @REPO@/onyx/scripts/onyx-session @WORK@/home-profile-auto/.local/bin/onyx-session
+  + install -Dm755 @REPO@/onyx/scripts/onyx-doctor @WORK@/home-profile-auto/.local/bin/onyx-doctor
+  + install -Dm755 @REPO@/onyx/scripts/onyx-settings @WORK@/home-profile-auto/.local/bin/onyx-settings
+  + install -Dm755 @REPO@/onyx/scripts/onyx-purge-legacy @WORK@/home-profile-auto/.local/bin/onyx-purge-legacy
+  + mkdir -p @WORK@/home-profile-auto/Pictures/onyx/wallpapers
+  + cp -n @REPO@/onyx/assets/wall.webp @WORK@/home-profile-auto/Pictures/onyx/wallpapers/onyx-default.webp
+[onyx] Skipping build; looking for an existing onyx-core
+  + install -Dm755 @WORK@/core-lowmem @WORK@/home-profile-auto/.local/bin/onyx-core
+[onyx] Installing existing onyx-core from PATH
+  + install -Dm755 @WORK@/stubs/onyx-core @WORK@/home-profile-auto/.local/bin/onyx-core
+[onyx] Dry run complete.
+exit: 0

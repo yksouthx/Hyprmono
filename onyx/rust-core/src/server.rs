@@ -87,7 +87,9 @@ impl AppState {
 
     async fn broadcast_settings(&self) {
         let settings = self.settings.read().await.clone();
-        let _ = self.events.send(ServerEvent::Settings { data: settings });
+        let _ = self.events.send(ServerEvent::Settings {
+            data: Box::new(settings),
+        });
     }
 
     async fn broadcast_wallpapers(&self) {
@@ -277,7 +279,7 @@ async fn handle_request(
                     data: Box::new(state.system.read().await.clone()),
                 },
                 "settings" => ServerEvent::Settings {
-                    data: state.settings.read().await.clone(),
+                    data: Box::new(state.settings.read().await.clone()),
                 },
                 "wallpapers" => ServerEvent::Wallpapers {
                     data: state.wallpapers.read().await.clone(),

@@ -15,7 +15,9 @@ fail() {
 # Shell entry points must parse.
 while IFS= read -r script; do
     bash -n "$script"
-done < <(find "$REPO_ROOT/onyx/scripts" -maxdepth 1 -type f | sort)
+done < <(find "$REPO_ROOT/onyx/scripts" -maxdepth 1 -type f | sort; find "$REPO_ROOT/onyx/scripts/lib" -type f -name '*.sh' | sort)
+python3 -m py_compile "$REPO_ROOT/onyx/scripts/lib/grub-defaults.py"
+find "$REPO_ROOT/onyx/scripts/lib" -name __pycache__ -type d -prune -exec rm -rf {} +
 
 # TOML configuration must parse.
 python3 - "$REPO_ROOT" <<'PY'
@@ -99,9 +101,19 @@ for file in files:
 
 PY
 
-# ONYX must not depend on the inherited Niri or SDDM implementations.
+# ONYX must not depend on the inherited Niri or SDDM implementations. Detecting
+# which login manager is active is not a dependency on SDDM (the specification
+# requires it), so the read-only detection module may name it. Nothing else may
+# yet; SDDM support (Patch 4) will need to revisit this list.
+if [[ ! -f "$REPO_ROOT/onyx/rust-core/src/detect.rs" ]]; then
+    fail "the detection module is missing"
+fi
+if grep -n -E '\bniri\b' "$REPO_ROOT/onyx/rust-core/src/detect.rs"; then
+    fail "ONYX still contains a Niri or SDDM dependency"
+fi
 if grep -R -n -E '\b(niri|sddm)\b' \
     --exclude='onyx-purge-legacy' \
+    --exclude='detect.rs' \
     "$REPO_ROOT/onyx/config" \
     "$REPO_ROOT/onyx/scripts" \
     "$REPO_ROOT/onyx/greetd" \
@@ -232,21 +244,30 @@ if grep -Fq "rm -rf $foreign/quickshell/onyx" "$TEMP_DIR/foreign-uninstall.out" 
 fi
 
 if command -v shellcheck >/dev/null 2>&1; then
-    shellcheck -S warning \
-        "$REPO_ROOT/install.sh" \
-        "$REPO_ROOT/uninstall.sh" \
-        "$REPO_ROOT"/onyx/scripts/* \
+    shell_files=(
+        "$REPO_ROOT/install.sh"
+        "$REPO_ROOT/uninstall.sh"
         "$REPO_ROOT/tests/test-onyx.sh"
+        "$REPO_ROOT/tests/test-installer.sh"
+    )
+    while IFS= read -r file; do
+        shell_files+=("$file")
+    done < <(find "$REPO_ROOT/onyx/scripts" -maxdepth 1 -type f | sort; find "$REPO_ROOT/onyx/scripts/lib" -type f -name '*.sh' | sort)
+    shellcheck -S warning "${shell_files[@]}"
 fi
 
 if command -v cargo >/dev/null 2>&1; then
     (
         cd "$REPO_ROOT/onyx/rust-core"
         cargo fmt --check
-        cargo test --quiet
+        cargo test --locked --quiet
     )
 fi
 
 python3 "$REPO_ROOT/tests/test-onyx-features.py"
+python3 "$REPO_ROOT/tests/test-profiles.py"
+bash "$REPO_ROOT/tests/test-installer.sh"
+python3 "$REPO_ROOT/tests/test-qml-gate.py"
+python3 "$REPO_ROOT/tests/check-doc-links.py"
 
 printf 'ONYX structure, configuration, installer, UI and backend checks passed.\n'

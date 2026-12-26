@@ -2,7 +2,7 @@
 # This file is the source of truth for the Rust backend. The shell keeps its
 # presentation settings in ~/.config/onyx/shell.json.
 
-mode = "balanced"          # balanced | visual | gaming
+mode = "balanced"          # balanced | visual | minimal | gaming
 theme = "obsidian"         # obsidian | ruby | purple | cream | titanium
 accent = "#d7d7d7"
 wallpaper = ""

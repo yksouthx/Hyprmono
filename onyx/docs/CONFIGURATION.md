@@ -49,7 +49,8 @@ are stored in `~/.config/onyx/shell.json` with a debounced write. Use
 
 `~/.config/onyx/*.toml` is owned by `onyx-core`:
 
-- `settings.toml`: mode, theme, accent, wallpaper, terminal/browser/editor,
+- `settings.toml`: mode (`balanced`, `visual`, `minimal` or `gaming`; see
+  [PERFORMANCE.md](PERFORMANCE.md#profiles)), theme, accent, wallpaper, terminal/browser/editor,
   and backend-side gaming metadata.
 - `shell.toml`: backend-side shell defaults.
 - `widgets.toml`: weather coordinates, CAVA, and layout metadata.

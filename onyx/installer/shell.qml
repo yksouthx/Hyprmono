@@ -59,6 +59,8 @@ ShellRoot {
 
     readonly property var system: root.report.system || ({})
     readonly property var dependencies: root.report.dependencies || ({})
+    readonly property var profileAdvice: root.report.profile || ({})
+    property bool profileChosen: false
     readonly property var requiredPackages: root.dependencies.missing_required || []
     readonly property var optionalPackages: root.dependencies.missing_optional || []
 
@@ -717,7 +719,7 @@ ShellRoot {
                     model: [
                         { "id": "balanced", "label": "Balanced" },
                         { "id": "visual", "label": "Visual" },
-                        { "id": "gaming", "label": "Gaming" }
+                        { "id": "minimal", "label": "Minimal" }
                     ]
 
                     Rectangle {
@@ -739,10 +741,23 @@ ShellRoot {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.selectedMode = modelData.id
+                            onClicked: {
+                                root.profileChosen = true;
+                                root.selectedMode = modelData.id;
+                            }
                         }
                     }
                 }
+            }
+
+            Text {
+                width: parent.width
+                visible: !!root.profileAdvice.recommended
+                text: (root.profileAdvice.current ? "Current profile: " + root.profileAdvice.current + ". " : "") + "Suggested for this machine: " + (root.profileAdvice.recommended || "") + " (" + (root.profileAdvice.reason || "") + "). Gaming is a runtime mode: it switches on by itself for fullscreen games."
+                color: "#8f98a3"
+                font.family: "Noto Sans"
+                font.pixelSize: 9
+                wrapMode: Text.WordWrap
             }
 
             Text {
@@ -949,6 +964,12 @@ ShellRoot {
                 try {
                     root.report = JSON.parse(inspectOut.text);
                     root.error = "";
+                    // Start from the profile already configured, or else the
+                    // one suggested for this hardware. A choice already made
+                    // in this window is not overridden.
+                    const start = root.profileAdvice.current || root.profileAdvice.recommended;
+                    if (start && !root.profileChosen)
+                        root.selectedMode = start;
                 } catch (error) {
                     root.error = "inspection returned invalid JSON";
                 }
@@ -1078,6 +1099,10 @@ ShellRoot {
             flags.push("--force-config");
         if (root.purgeLegacy)
             flags.push("--purge-legacy");
+        // install.sh applies the profile and adds its packages. A runtime mode
+        // kept from an existing configuration (gaming) is not an install choice.
+        if (["balanced", "visual", "minimal"].indexOf(root.selectedMode) >= 0)
+            flags.push("--profile", root.selectedMode);
         if (root.selectedOptional.length > 0) {
             flags.push("--optional");
             flags.push(root.selectedOptional.join(","));

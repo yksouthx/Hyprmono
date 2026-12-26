@@ -1,0 +1,7 @@
+[onyx] ONYX installer - repository: @REPO@
+[onyx] Installing user configuration
+[onyx] Skipping build; looking for an existing onyx-core
+[onyx] Installation complete.
+[onyx] Log out and start the ONYX Hyprland session, or reboot to use the greeter.
+[onyx] Backups: @WORK@/home-fresh/.local/share/onyx/backups/20260101-000003
+exit: 0

@@ -1,0 +1,18 @@
+[onyx] ONYX installer - repository: @REPO@
+[onyx] keeping the existing profile (visual); change it with --profile or onyx-core profile set
+[onyx] Installing user configuration
+[onyx] keeping existing @WORK@/home-profile-minimal/.config/onyx/backend.toml
+[onyx] keeping existing @WORK@/home-profile-minimal/.config/onyx/settings.toml
+[onyx] keeping existing @WORK@/home-profile-minimal/.config/onyx/shell.toml
+[onyx] keeping existing @WORK@/home-profile-minimal/.config/onyx/theme.toml
+[onyx] keeping existing @WORK@/home-profile-minimal/.config/onyx/widgets.toml
+[onyx] keeping existing @WORK@/home-profile-minimal/.config/onyx/cava.conf
+[onyx] keeping existing @WORK@/home-profile-minimal/.config/hypr/hyprland.lua (use --force-config to replace it)
+[onyx] Add 'require("onyx.init")' to your Hyprland Lua entry point to use the ONYX modules.
+[onyx] keeping existing @WORK@/home-profile-minimal/.config/hypr/onyx (use --force-config to replace it)
+[onyx] keeping existing @WORK@/home-profile-minimal/.config/quickshell/onyx (use --force-config to replace it)
+[onyx] Skipping build; looking for an existing onyx-core
+[onyx] Installation complete.
+[onyx] Log out and start the ONYX Hyprland session, or reboot to use the greeter.
+[onyx] Backups: @WORK@/home-profile-minimal/.local/share/onyx/backups/20260101-000003
+exit: 0

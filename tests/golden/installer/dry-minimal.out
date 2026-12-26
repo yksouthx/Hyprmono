@@ -1,0 +1,31 @@
+[onyx] ONYX installer - repository: @REPO@
+[onyx] dry run: no files will be changed
+[onyx] Installing user configuration
+  + mkdir -p @WORK@/home-dry-minimal/.config/onyx @WORK@/home-dry-minimal/.config/hypr @WORK@/home-dry-minimal/.config/quickshell @WORK@/home-dry-minimal/.local/bin
+  + install -Dm644 @REPO@/onyx/config/onyx/backend.toml @WORK@/home-dry-minimal/.config/onyx/backend.toml
+  + install -Dm644 @REPO@/onyx/config/onyx/settings.toml @WORK@/home-dry-minimal/.config/onyx/settings.toml
+  + install -Dm644 @REPO@/onyx/config/onyx/shell.toml @WORK@/home-dry-minimal/.config/onyx/shell.toml
+  + install -Dm644 @REPO@/onyx/config/onyx/theme.toml @WORK@/home-dry-minimal/.config/onyx/theme.toml
+  + install -Dm644 @REPO@/onyx/config/onyx/widgets.toml @WORK@/home-dry-minimal/.config/onyx/widgets.toml
+  + install -Dm644 @REPO@/onyx/config/onyx/cava.conf @WORK@/home-dry-minimal/.config/onyx/cava.conf
+  + touch @WORK@/home-dry-minimal/.config/onyx/.onyx
+  + install -Dm644 @REPO@/onyx/config/hypr/hyprland.lua @WORK@/home-dry-minimal/.config/hypr/hyprland.lua
+  + cp -a @REPO@/onyx/config/hypr/onyx @WORK@/home-dry-minimal/.config/hypr/onyx
+  + touch @WORK@/home-dry-minimal/.config/hypr/onyx/.onyx
+  + cp -a @REPO@/onyx/shell @WORK@/home-dry-minimal/.config/quickshell/onyx
+  + touch @WORK@/home-dry-minimal/.config/quickshell/onyx/.onyx
+  + install -Dm755 @REPO@/onyx/scripts/onyx-launcher @WORK@/home-dry-minimal/.local/bin/onyx-launcher
+  + install -Dm755 @REPO@/onyx/scripts/onyx-lock @WORK@/home-dry-minimal/.local/bin/onyx-lock
+  + install -Dm755 @REPO@/onyx/scripts/onyx-screenshot @WORK@/home-dry-minimal/.local/bin/onyx-screenshot
+  + install -Dm755 @REPO@/onyx/scripts/onyx-session @WORK@/home-dry-minimal/.local/bin/onyx-session
+  + install -Dm755 @REPO@/onyx/scripts/onyx-doctor @WORK@/home-dry-minimal/.local/bin/onyx-doctor
+  + install -Dm755 @REPO@/onyx/scripts/onyx-settings @WORK@/home-dry-minimal/.local/bin/onyx-settings
+  + install -Dm755 @REPO@/onyx/scripts/onyx-purge-legacy @WORK@/home-dry-minimal/.local/bin/onyx-purge-legacy
+  + mkdir -p @WORK@/home-dry-minimal/Pictures/onyx/wallpapers
+  + cp -n @REPO@/onyx/assets/wall.webp @WORK@/home-dry-minimal/Pictures/onyx/wallpapers/onyx-default.webp
+[onyx] Skipping build; looking for an existing onyx-core
+  + install -Dm755 @WORK@/onyx-core-fake @WORK@/home-dry-minimal/.local/bin/onyx-core
+[onyx] Installing existing onyx-core from PATH
+  + install -Dm755 @WORK@/stubs/onyx-core @WORK@/home-dry-minimal/.local/bin/onyx-core
+[onyx] Dry run complete.
+exit: 0

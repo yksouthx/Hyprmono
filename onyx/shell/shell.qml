@@ -197,9 +197,10 @@ ShellRoot {
 
     function applyCompositorSettings() {
         const gaming = Onyx.gamingActive || Settings.mode === "gaming";
-        const animations = Settings.animations && !gaming;
+        const reduced = gaming || Onyx.minimalProfile;
+        const animations = Settings.animations && !reduced;
         Quickshell.execDetached(["hyprctl", "keyword", "animations:enabled", animations ? "true" : "false"]);
-        Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:enabled", Settings.blur && !gaming ? "true" : "false"]);
+        Quickshell.execDetached(["hyprctl", "keyword", "decoration:blur:enabled", Settings.blur && !reduced ? "true" : "false"]);
     }
 
     Connections {

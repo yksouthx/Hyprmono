@@ -121,7 +121,7 @@ docs/requirements.md
 These documents describe Niri, Noctalia, Caffyne, the Lua Hyprland API and
 abandoned workspace rules. Keeping them beside ONYX would create contradictory
 architecture guidance. Their general operational lessons are already reflected
-in ONYX's `architecture.md`, `performance.md`, `testing.md` and `grub.md`.
+in ONYX's `ARCHITECTURE.md`, `PERFORMANCE.md`, `DEVELOPMENT.md` and `grub.md`.
 
 ### Old scripts and installer: REPLACE / REMOVE
 

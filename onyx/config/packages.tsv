@@ -1,0 +1,57 @@
+# ONYX package manifest: the single list of packages the desktop uses.
+#
+# Read by onyx/scripts/lib/phase-packages.sh (what the installer installs) and
+# compiled into onyx-core (what `onyx-core inspect` reports as installed or
+# missing). Edit it here only.
+#
+# Columns, tab-separated:
+#   package   package name (Arch repositories, or the AUR for install=aur)
+#   command   command whose presence also counts as installed; empty if none
+#   required  yes: the desktop needs it, reported as missing_required
+#             no:  reported as missing_optional
+#   install   default:  installed by the installer
+#             optional: installed only when named with --optional
+#             aur:      built from the AUR by a helper (yay or paru), never by pacman
+#   purpose   short description shown in the graphical installer
+hyprland	Hyprland	yes	default	Wayland compositor
+quickshell-git	qs	yes	aur	Quickshell shell runtime
+greetd	greetd	yes	default	Login and session manager
+cage	cage	yes	default	Greeter Wayland compositor
+kitty	kitty	yes	default	Default terminal
+thunar	thunar	yes	default	Default file manager
+firefox	firefox	yes	default	Default browser
+kate	kate	yes	default	Default text editor
+rust	cargo	yes	default	Build the onyx-core backend
+pipewire	pipewire	yes	default	Audio server
+wireplumber	wireplumber	yes	default	PipeWire session manager
+pipewire-pulse		yes	default	PulseAudio compatibility
+networkmanager	nmcli	yes	default	Network state and Wi-Fi
+bluez	bluetoothctl	yes	default	Bluetooth support
+bluez-utils	bluetoothctl	yes	default	Bluetooth control tools
+upower	upower	yes	default	Battery and power information
+power-profiles-daemon	powerprofilesctl	yes	default	Power profile switching
+brightnessctl	brightnessctl	yes	default	Backlight control
+playerctl	playerctl	no	default	Media key helper
+wl-clipboard	wl-copy	yes	default	Wayland clipboard
+grim	grim	yes	default	Screenshots
+slurp	slurp	yes	default	Region selection
+swww	swww	yes	default	Wallpaper backend
+polkit-gnome	polkit-gnome-authentication-agent-1	yes	default	Privilege authentication prompt
+noto-fonts		yes	default	Interface font
+noto-fonts-emoji		yes	default	Emoji font
+ttf-jetbrains-mono-nerd		yes	default	Monospace and icon font
+adwaita-icon-theme		yes	default	System icons
+xdg-desktop-portal-hyprland		yes	default	Wayland portals
+xdg-desktop-portal-gtk		yes	default	GTK portal fallback
+libnotify	notify-send	yes	default	Desktop notifications
+pavucontrol	pavucontrol	no	default	Audio mixer UI
+python	python3	yes	default	Installer and helper scripts
+curl	curl	yes	default	Weather requests
+jq	jq	no	default	JSON helper
+grub	grub-mkconfig	yes	default	Bootloader integration
+cava	cava	no	optional	Optional audio visualizer
+matugen	matugen	no	optional	Optional palette generation
+hypridle	hypridle	no	optional	Optional idle daemon
+fuzzel	fuzzel	no	optional	Fallback launcher
+xdg-utils	xdg-open	no	default	Open files and links from the shell (xdg-open)
+pacman-contrib	checkupdates	no	default	System update checks (checkupdates)

@@ -1,0 +1,47 @@
+[onyx] ONYX installer - repository: @REPO@
+[onyx] dry run: no files will be changed
+[onyx] Installing user configuration
+  + mkdir -p @WORK@/home-dry-full/.config/onyx @WORK@/home-dry-full/.config/hypr @WORK@/home-dry-full/.config/quickshell @WORK@/home-dry-full/.local/bin
+  + install -Dm644 @REPO@/onyx/config/onyx/backend.toml @WORK@/home-dry-full/.config/onyx/backend.toml
+  + install -Dm644 @REPO@/onyx/config/onyx/settings.toml @WORK@/home-dry-full/.config/onyx/settings.toml
+  + install -Dm644 @REPO@/onyx/config/onyx/shell.toml @WORK@/home-dry-full/.config/onyx/shell.toml
+  + install -Dm644 @REPO@/onyx/config/onyx/theme.toml @WORK@/home-dry-full/.config/onyx/theme.toml
+  + install -Dm644 @REPO@/onyx/config/onyx/widgets.toml @WORK@/home-dry-full/.config/onyx/widgets.toml
+  + install -Dm644 @REPO@/onyx/config/onyx/cava.conf @WORK@/home-dry-full/.config/onyx/cava.conf
+  + touch @WORK@/home-dry-full/.config/onyx/.onyx
+  + install -Dm644 @REPO@/onyx/config/hypr/hyprland.lua @WORK@/home-dry-full/.config/hypr/hyprland.lua
+  + cp -a @REPO@/onyx/config/hypr/onyx @WORK@/home-dry-full/.config/hypr/onyx
+  + touch @WORK@/home-dry-full/.config/hypr/onyx/.onyx
+  + cp -a @REPO@/onyx/shell @WORK@/home-dry-full/.config/quickshell/onyx
+  + touch @WORK@/home-dry-full/.config/quickshell/onyx/.onyx
+  + install -Dm755 @REPO@/onyx/scripts/onyx-launcher @WORK@/home-dry-full/.local/bin/onyx-launcher
+  + install -Dm755 @REPO@/onyx/scripts/onyx-lock @WORK@/home-dry-full/.local/bin/onyx-lock
+  + install -Dm755 @REPO@/onyx/scripts/onyx-screenshot @WORK@/home-dry-full/.local/bin/onyx-screenshot
+  + install -Dm755 @REPO@/onyx/scripts/onyx-session @WORK@/home-dry-full/.local/bin/onyx-session
+  + install -Dm755 @REPO@/onyx/scripts/onyx-doctor @WORK@/home-dry-full/.local/bin/onyx-doctor
+  + install -Dm755 @REPO@/onyx/scripts/onyx-settings @WORK@/home-dry-full/.local/bin/onyx-settings
+  + install -Dm755 @REPO@/onyx/scripts/onyx-purge-legacy @WORK@/home-dry-full/.local/bin/onyx-purge-legacy
+  + mkdir -p @WORK@/home-dry-full/Pictures/onyx/wallpapers
+  + cp -n @REPO@/onyx/assets/wall.webp @WORK@/home-dry-full/Pictures/onyx/wallpapers/onyx-default.webp
+[onyx] Skipping build; looking for an existing onyx-core
+  + install -Dm755 @WORK@/onyx-core-fake @WORK@/home-dry-full/.local/bin/onyx-core
+[onyx] Installing existing onyx-core from PATH
+  + install -Dm755 @WORK@/stubs/onyx-core @WORK@/home-dry-full/.local/bin/onyx-core
+[onyx] Configuring greetd and the ONYX greeter
+  + sudo mkdir -p /usr/share/onyx/greeter /etc/greetd
+  + sudo install -Dm644 @REPO@/onyx/greeter/shell.qml /usr/share/onyx/greeter/shell.qml
+  + sudo install -Dm755 @REPO@/onyx/scripts/onyx-session /usr/local/bin/onyx-session
+  + sudo install -Dm644 @REPO@/onyx/greetd/config.toml /etc/greetd/config.toml
+  + sudo install -Dm644 @REPO@/onyx/sessions/onyx.desktop /usr/share/wayland-sessions/onyx.desktop
+[onyx] The 'greeter' system user is missing; greetd usually creates it during package installation.
+  + sudo systemctl enable greetd
+[onyx] Installing ONYX GRUB theme
+  + sudo mkdir -p /boot/grub/themes/onyx
+  + sudo install -Dm644 @REPO@/onyx/grub/theme.txt /boot/grub/themes/onyx/theme.txt
+  + sudo install -Dm644 @REPO@/onyx/grub/background.png /boot/grub/themes/onyx/background.png
+  + sudo install -Dm644 @REPO@/onyx/grub/theme.txt /usr/share/onyx/grub/theme.txt
+  + sudo install -Dm644 @REPO@/onyx/grub/background.png /usr/share/onyx/grub/background.png
+  + sudo install -Dm755 @REPO@/onyx/scripts/onyx-grub /usr/local/lib/onyx/onyx-grub
+  + sudo grub-mkconfig -o /boot/grub/grub.cfg
+[onyx] Dry run complete.
+exit: 0

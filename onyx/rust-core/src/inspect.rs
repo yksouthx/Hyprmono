@@ -1,10 +1,13 @@
 use std::collections::BTreeSet;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use serde::Serialize;
 
+use crate::config;
+use crate::detect::{self, AppEntry, DesktopReport};
+use crate::profile::{self, ProfileAdvice};
 use crate::protocol::which;
 
 #[derive(Debug, Clone, Serialize)]
@@ -78,263 +81,206 @@ pub struct DependencyReport {
 pub struct InspectReport {
     pub system: SystemReport,
     pub dependencies: DependencyReport,
+    /// Login manager, existing Hyprland/Quickshell installs, services and
+    /// existing user configuration.
+    pub desktop: DesktopReport,
+    /// Installed applications that have a role (browser, music player, ...).
+    pub applications: Vec<AppEntry>,
+    pub profile: ProfileAdvice,
 }
 
+/// The package manifest shared with the installer. It is compiled in so that an
+/// installed `onyx-core` can report on dependencies without the repository.
+const PACKAGE_MANIFEST: &str = include_str!("../../config/packages.tsv");
+
+/// One line of `onyx/config/packages.tsv`.
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct DependencySpec {
-    package: &'static str,
-    command: &'static str,
+    package: String,
+    command: String,
     required: bool,
-    purpose: &'static str,
+    // Validated by the parser and read by the installer's shell reader, not by
+    // the inspect report itself.
+    #[allow(dead_code)]
+    install: InstallMode,
+    purpose: String,
 }
 
-const DEPENDENCIES: &[DependencySpec] = &[
-    DependencySpec {
-        package: "hyprland",
-        command: "Hyprland",
-        required: true,
-        purpose: "Wayland compositor",
-    },
-    DependencySpec {
-        package: "quickshell-git",
-        command: "qs",
-        required: true,
-        purpose: "Quickshell shell runtime",
-    },
-    DependencySpec {
-        package: "greetd",
-        command: "greetd",
-        required: true,
-        purpose: "Login and session manager",
-    },
-    DependencySpec {
-        package: "cage",
-        command: "cage",
-        required: true,
-        purpose: "Greeter Wayland compositor",
-    },
-    DependencySpec {
-        package: "kitty",
-        command: "kitty",
-        required: true,
-        purpose: "Default terminal",
-    },
-    DependencySpec {
-        package: "thunar",
-        command: "thunar",
-        required: true,
-        purpose: "Default file manager",
-    },
-    DependencySpec {
-        package: "firefox",
-        command: "firefox",
-        required: true,
-        purpose: "Default browser",
-    },
-    DependencySpec {
-        package: "kate",
-        command: "kate",
-        required: true,
-        purpose: "Default text editor",
-    },
-    DependencySpec {
-        package: "rust",
-        command: "cargo",
-        required: true,
-        purpose: "Build the onyx-core backend",
-    },
-    DependencySpec {
-        package: "pipewire",
-        command: "pipewire",
-        required: true,
-        purpose: "Audio server",
-    },
-    DependencySpec {
-        package: "wireplumber",
-        command: "wireplumber",
-        required: true,
-        purpose: "PipeWire session manager",
-    },
-    DependencySpec {
-        package: "pipewire-pulse",
-        command: "",
-        required: true,
-        purpose: "PulseAudio compatibility",
-    },
-    DependencySpec {
-        package: "networkmanager",
-        command: "nmcli",
-        required: true,
-        purpose: "Network state and Wi-Fi",
-    },
-    DependencySpec {
-        package: "bluez",
-        command: "bluetoothctl",
-        required: true,
-        purpose: "Bluetooth support",
-    },
-    DependencySpec {
-        package: "bluez-utils",
-        command: "bluetoothctl",
-        required: true,
-        purpose: "Bluetooth control tools",
-    },
-    DependencySpec {
-        package: "upower",
-        command: "upower",
-        required: true,
-        purpose: "Battery and power information",
-    },
-    DependencySpec {
-        package: "power-profiles-daemon",
-        command: "powerprofilesctl",
-        required: true,
-        purpose: "Power profile switching",
-    },
-    DependencySpec {
-        package: "brightnessctl",
-        command: "brightnessctl",
-        required: true,
-        purpose: "Backlight control",
-    },
-    DependencySpec {
-        package: "playerctl",
-        command: "playerctl",
-        required: false,
-        purpose: "Media key helper",
-    },
-    DependencySpec {
-        package: "wl-clipboard",
-        command: "wl-copy",
-        required: true,
-        purpose: "Wayland clipboard",
-    },
-    DependencySpec {
-        package: "grim",
-        command: "grim",
-        required: true,
-        purpose: "Screenshots",
-    },
-    DependencySpec {
-        package: "slurp",
-        command: "slurp",
-        required: true,
-        purpose: "Region selection",
-    },
-    DependencySpec {
-        package: "swww",
-        command: "swww",
-        required: true,
-        purpose: "Wallpaper backend",
-    },
-    DependencySpec {
-        package: "polkit-gnome",
-        command: "polkit-gnome-authentication-agent-1",
-        required: true,
-        purpose: "Privilege authentication prompt",
-    },
-    DependencySpec {
-        package: "noto-fonts",
-        command: "",
-        required: true,
-        purpose: "Interface font",
-    },
-    DependencySpec {
-        package: "noto-fonts-emoji",
-        command: "",
-        required: true,
-        purpose: "Emoji font",
-    },
-    DependencySpec {
-        package: "ttf-jetbrains-mono-nerd",
-        command: "",
-        required: true,
-        purpose: "Monospace and icon font",
-    },
-    DependencySpec {
-        package: "adwaita-icon-theme",
-        command: "",
-        required: true,
-        purpose: "System icons",
-    },
-    DependencySpec {
-        package: "xdg-desktop-portal-hyprland",
-        command: "",
-        required: true,
-        purpose: "Wayland portals",
-    },
-    DependencySpec {
-        package: "xdg-desktop-portal-gtk",
-        command: "",
-        required: true,
-        purpose: "GTK portal fallback",
-    },
-    DependencySpec {
-        package: "libnotify",
-        command: "notify-send",
-        required: true,
-        purpose: "Desktop notifications",
-    },
-    DependencySpec {
-        package: "pavucontrol",
-        command: "pavucontrol",
-        required: false,
-        purpose: "Audio mixer UI",
-    },
-    DependencySpec {
-        package: "python",
-        command: "python3",
-        required: true,
-        purpose: "Installer and helper scripts",
-    },
-    DependencySpec {
-        package: "curl",
-        command: "curl",
-        required: true,
-        purpose: "Weather requests",
-    },
-    DependencySpec {
-        package: "jq",
-        command: "jq",
-        required: false,
-        purpose: "JSON helper",
-    },
-    DependencySpec {
-        package: "grub",
-        command: "grub-mkconfig",
-        required: true,
-        purpose: "Bootloader integration",
-    },
-    DependencySpec {
-        package: "cava",
-        command: "cava",
-        required: false,
-        purpose: "Optional audio visualizer",
-    },
-    DependencySpec {
-        package: "matugen",
-        command: "matugen",
-        required: false,
-        purpose: "Optional palette generation",
-    },
-    DependencySpec {
-        package: "hypridle",
-        command: "hypridle",
-        required: false,
-        purpose: "Optional idle daemon",
-    },
-    DependencySpec {
-        package: "fuzzel",
-        command: "fuzzel",
-        required: false,
-        purpose: "Fallback launcher",
-    },
-];
+/// How the installer treats a package. Not part of the inspect report.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(dead_code)]
+enum InstallMode {
+    Default,
+    Optional,
+    Aur,
+}
+
+/// Parse the manifest. Blank lines and `#` comments are skipped; a malformed
+/// line is an error naming the line, so a bad edit fails the unit test below
+/// instead of silently dropping a package.
+fn parse_manifest(text: &str) -> Result<Vec<DependencySpec>, String> {
+    let mut specs: Vec<DependencySpec> = Vec::new();
+    for (index, line) in text.lines().enumerate() {
+        let line = line.trim_end();
+        if line.trim().is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let number = index + 1;
+        let fields: Vec<&str> = line.split('\t').collect();
+        let [package, command, required, install, purpose] = fields[..] else {
+            return Err(format!("line {number}: expected 5 tab-separated fields"));
+        };
+        if package.is_empty() {
+            return Err(format!("line {number}: empty package name"));
+        }
+        if specs.iter().any(|spec| spec.package == package) {
+            return Err(format!("line {number}: duplicate package {package}"));
+        }
+        let required = match required {
+            "yes" => true,
+            "no" => false,
+            other => {
+                return Err(format!(
+                    "line {number}: required must be yes or no, got {other:?}"
+                ))
+            }
+        };
+        let install = match install {
+            "default" => InstallMode::Default,
+            "optional" => InstallMode::Optional,
+            "aur" => InstallMode::Aur,
+            other => {
+                return Err(format!(
+                    "line {number}: install must be default, optional or aur, got {other:?}"
+                ))
+            }
+        };
+        specs.push(DependencySpec {
+            package: package.into(),
+            command: command.into(),
+            required,
+            install,
+            purpose: purpose.into(),
+        });
+    }
+    Ok(specs)
+}
+
+fn dependencies() -> Vec<DependencySpec> {
+    // The manifest is embedded and covered by `manifest_is_well_formed`, so a
+    // parse failure here cannot happen in a tested build.
+    parse_manifest(PACKAGE_MANIFEST).unwrap_or_default()
+}
+
+/// `$XDG_CONFIG_HOME`, or `~/.config`.
+pub fn default_config_home() -> PathBuf {
+    match std::env::var_os("XDG_CONFIG_HOME").filter(|value| !value.is_empty()) {
+        Some(dir) => PathBuf::from(dir),
+        None => {
+            PathBuf::from(std::env::var_os("HOME").unwrap_or_else(|| ".".into())).join(".config")
+        }
+    }
+}
 
 pub fn inspect() -> InspectReport {
+    inspect_at(&default_config_home(), &config::config_dir())
+}
+
+/// Inspect the machine. `config_home` is where existing Hyprland and
+/// Quickshell configuration is looked for; `config_dir` is the ONYX
+/// configuration directory whose `settings.toml` gives the current profile.
+pub fn inspect_at(config_home: &Path, config_dir: &Path) -> InspectReport {
+    let system = system_report();
+    let advice = profile_advice(&system, config_dir);
     InspectReport {
-        system: system_report(),
+        system,
         dependencies: dependency_report(),
+        desktop: detect::desktop_report(config_home),
+        applications: detect::discover_applications(&detect::application_dirs()),
+        profile: advice,
     }
+}
+
+fn profile_advice(system: &SystemReport, config_dir: &Path) -> ProfileAdvice {
+    let recommendation = profile::recommend(system.memory.total_mib, system.cpu.logical_cores);
+    let current = if config_dir.join("settings.toml").is_file() {
+        config::Settings::load(config_dir).general.mode
+    } else {
+        String::new()
+    };
+    ProfileAdvice {
+        current,
+        recommended: recommendation.profile,
+        reason: recommendation.reason,
+        available: profile::profiles(),
+    }
+}
+
+/// One `key=value` line per fact an installer script needs to decide on.
+///
+/// This is the stable interface for shell scripts, which cannot be expected to
+/// parse JSON: keys are fixed, every value is a single line, and the order does
+/// not matter. Scripts must read it line by line and never `eval` it.
+pub fn shell_summary(report: &InspectReport) -> String {
+    let flat = |value: &str| value.replace(['\n', '\r'], " ");
+    let yes_no = |value: bool| if value { "yes" } else { "no" };
+    let lines = [
+        ("distro", flat(&report.system.distro.id)),
+        (
+            "memory_total_mib",
+            report.system.memory.total_mib.to_string(),
+        ),
+        ("logical_cores", report.system.cpu.logical_cores.to_string()),
+        ("wayland", yes_no(report.system.display.wayland).into()),
+        (
+            "display_manager",
+            flat(&report.desktop.display_manager.active),
+        ),
+        (
+            "display_manager_installed",
+            flat(&report.desktop.display_manager.installed.join(",")),
+        ),
+        (
+            "hyprland_installed",
+            yes_no(report.desktop.hyprland.installed).into(),
+        ),
+        ("hyprland_version", flat(&report.desktop.hyprland.version)),
+        (
+            "quickshell_installed",
+            yes_no(report.desktop.quickshell.installed).into(),
+        ),
+        (
+            "quickshell_version",
+            flat(&report.desktop.quickshell.version),
+        ),
+        ("existing_hypr_config", flat(&report.desktop.config.hypr)),
+        (
+            "existing_onyx_config",
+            yes_no(report.desktop.config.onyx).into(),
+        ),
+        ("current_profile", flat(&report.profile.current)),
+        ("recommended_profile", flat(&report.profile.recommended)),
+        ("recommended_reason", flat(&report.profile.reason)),
+        ("applications_found", report.applications.len().to_string()),
+    ];
+    let mut summary = String::new();
+    for (key, value) in lines {
+        summary.push_str(key);
+        summary.push('=');
+        summary.push_str(&value);
+        summary.push('\n');
+    }
+    summary
+}
+
+/// Names of the optional packages in the shared package manifest.
+#[cfg(test)]
+pub(crate) fn manifest_optional_packages() -> Vec<String> {
+    dependencies()
+        .into_iter()
+        .filter(|spec| spec.install == InstallMode::Optional)
+        .map(|spec| spec.package)
+        .collect()
 }
 
 pub fn system_report() -> SystemReport {
@@ -394,27 +340,28 @@ pub fn dependency_report() -> DependencyReport {
         "unknown".into()
     };
     let installed_packages = pacman_installed();
-    let mut packages = Vec::with_capacity(DEPENDENCIES.len());
+    let specs = dependencies();
+    let mut packages = Vec::with_capacity(specs.len());
     let mut missing_required = Vec::new();
     let mut missing_optional = Vec::new();
-    for spec in DEPENDENCIES {
-        let installed = installed_packages.contains(spec.package)
+    for spec in specs {
+        let installed = installed_packages.contains(spec.package.as_str())
             || (!spec.command.is_empty()
-                && (which(spec.command) || (spec.command == "python3" && which("python"))));
-        packages.push(Dependency {
-            package: spec.package.into(),
-            command: spec.command.into(),
-            required: spec.required,
-            installed,
-            purpose: spec.purpose.into(),
-        });
+                && (which(&spec.command) || (spec.command == "python3" && which("python"))));
         if !installed {
             if spec.required {
-                missing_required.push(spec.package.into());
+                missing_required.push(spec.package.clone());
             } else {
-                missing_optional.push(spec.package.into());
+                missing_optional.push(spec.package.clone());
             }
         }
+        packages.push(Dependency {
+            package: spec.package,
+            command: spec.command,
+            required: spec.required,
+            installed,
+            purpose: spec.purpose,
+        });
     }
     DependencyReport {
         package_manager,
@@ -618,6 +565,63 @@ pub fn is_arch_release() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn manifest_is_well_formed() {
+        let specs = parse_manifest(PACKAGE_MANIFEST).expect("packages.tsv must parse");
+        assert!(
+            specs.len() >= 40,
+            "manifest looks truncated: {} rows",
+            specs.len()
+        );
+        let quickshell = specs
+            .iter()
+            .find(|spec| spec.package == "quickshell-git")
+            .expect("quickshell-git must be listed");
+        assert!(quickshell.required);
+        assert_eq!(quickshell.install, InstallMode::Aur);
+        assert_eq!(quickshell.command, "qs");
+        // The installer has always installed these; inspect used to be unaware
+        // of them. They must stay in the shared manifest.
+        for package in ["pacman-contrib", "xdg-utils"] {
+            let spec = specs.iter().find(|spec| spec.package == package).unwrap();
+            assert_eq!(spec.install, InstallMode::Default);
+        }
+        assert!(specs
+            .iter()
+            .filter(|spec| spec.install == InstallMode::Optional)
+            .all(|spec| !spec.required));
+    }
+
+    #[test]
+    fn manifest_parser_rejects_bad_lines() {
+        let good = "pkg\tcmd\tyes\tdefault\tPurpose";
+        assert_eq!(parse_manifest(good).unwrap().len(), 1);
+        assert_eq!(parse_manifest("# comment\n\n").unwrap().len(), 0);
+        for (bad, needle) in [
+            ("pkg\tcmd\tyes\tdefault", "5 tab-separated"),
+            ("pkg\tcmd\tmaybe\tdefault\tx", "yes or no"),
+            ("pkg\tcmd\tyes\tnow\tx", "default, optional or aur"),
+            ("\tcmd\tyes\tdefault\tx", "empty package"),
+            (
+                "p\tc\tyes\tdefault\tx\np\tc\tno\toptional\tx",
+                "duplicate package p",
+            ),
+        ] {
+            let error = parse_manifest(bad).unwrap_err();
+            assert!(error.contains(needle), "{bad:?} gave {error:?}");
+        }
+    }
+
+    #[test]
+    fn dependency_report_covers_the_whole_manifest() {
+        let report = dependency_report();
+        assert_eq!(report.packages.len(), dependencies().len());
+        assert!(report
+            .packages
+            .iter()
+            .any(|item| item.package == "quickshell-git"));
+    }
 
     #[test]
     fn report_has_system_and_dependency_fields() {

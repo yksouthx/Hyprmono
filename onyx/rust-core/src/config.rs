@@ -17,7 +17,7 @@ pub const BAR_LAYOUTS: [&str; 6] = [
     "minimal",
 ];
 pub const BAR_POSITIONS: [&str; 2] = ["top", "bottom"];
-pub const MODES: [&str; 3] = ["balanced", "visual", "gaming"];
+pub const MODES: [&str; 4] = ["balanced", "visual", "minimal", "gaming"];
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -335,6 +335,11 @@ impl Settings {
                 .saturating_mul(3)
                 .clamp(1000, 10_000),
             "visual" => self.backend.sample_interval_ms.min(500),
+            "minimal" => self
+                .backend
+                .sample_interval_ms
+                .saturating_mul(2)
+                .clamp(1000, 10_000),
             _ => self.backend.sample_interval_ms,
         }
     }
@@ -574,6 +579,42 @@ mod tests {
         s.backend.sample_interval_ms = 500;
         s.general.mode = "gaming".into();
         assert!(s.sample_interval() >= 1000);
+    }
+
+    #[test]
+    fn profiles_set_background_sampling_as_documented() {
+        let interval = |mode: &str, base: u64| {
+            let mut s = Settings::default();
+            s.backend.sample_interval_ms = base;
+            s.general.mode = mode.into();
+            s.sample_interval()
+        };
+        // Balanced and Full Visual behave as they did before `minimal` existed.
+        assert_eq!(interval("balanced", 1000), 1000);
+        assert_eq!(interval("visual", 1000), 500);
+        assert_eq!(interval("visual", 200), 200);
+        assert_eq!(interval("gaming", 1000), 3000);
+        // Minimal samples half as often, within the same bounds as gaming.
+        assert_eq!(interval("minimal", 1000), 2000);
+        assert_eq!(interval("minimal", 3000), 6000);
+        assert_eq!(interval("minimal", 200), 1000);
+        assert_eq!(interval("minimal", 8000), 10_000);
+    }
+
+    #[test]
+    fn minimal_is_an_accepted_and_persisted_mode() {
+        let dir = std::env::temp_dir().join(format!("onyx-minimal-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        set_profile(&dir, "minimal").unwrap();
+        assert_eq!(Settings::load(&dir).general.mode, "minimal");
+        assert!(set_profile(&dir, "turbo").is_err());
+        assert_eq!(Settings::load(&dir).general.mode, "minimal");
+        let _ = fs::remove_dir_all(&dir);
+
+        let mut s = Settings::default();
+        s.general.mode = "minimal".into();
+        s.validate();
+        assert_eq!(s.general.mode, "minimal");
     }
 
     #[test]

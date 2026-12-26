@@ -1,0 +1,19 @@
+unknown option: --no-such-option
+Usage: onyx/scripts/install.sh [options]
+
+Options:
+  --dry-run         Print actions without changing the system
+  --yes             Do not prompt
+  --no-deps         Do not install packages
+  --no-greetd       Do not configure greetd
+  --no-grub         Do not configure GRUB
+  --force-config    Replace existing ONYX/Hyprland configuration
+  --purge-legacy    Quarantine the previous pre-ONYX desktop rice
+                    state before installing ONYX (reversible backup)
+  --skip-build      Use an existing onyx-core binary
+  --optional LIST   Comma-separated optional packages (cava,matugen,hypridle,fuzzel)
+  --profile NAME    Profile to apply: balanced, visual, minimal, or auto for the
+                    one suggested for this hardware. Without it a new install
+                    asks and an existing install keeps its profile.
+  --help            Show this help
+exit: 2

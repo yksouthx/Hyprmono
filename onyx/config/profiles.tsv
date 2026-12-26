@@ -1,0 +1,19 @@
+# Hyprmono profile manifest: the single list of profiles.
+#
+# Read by onyx/scripts/lib/phase-profile.sh (the install-time choice and the
+# optional packages a profile brings) and compiled into onyx-core (validation,
+# `onyx-core profile list`). Edit it here only. What a profile does to the
+# running desktop is code, not data; it is described in onyx/docs/PERFORMANCE.md.
+#
+# Columns, tab-separated. An empty value is written as a single dash.
+#   name      value stored as `mode` in settings.toml
+#   install   yes: offered by the installer and `onyx-core profile set`
+#             no:  a runtime mode that switches itself on and off (gaming)
+#   spec      the profile's name in the project specification, or -
+#   packages  comma-separated optional packages from packages.tsv that this
+#             profile installs, or -
+#   summary   one line shown in the installer prompt and `profile list`
+balanced	yes	-	-	Default. Compositor animations and blur follow your settings; background data is sampled every second.
+visual	yes	Full Visual	cava	Background data is sampled at least every 500 ms and the audio visualizer is installed (cava).
+minimal	yes	Minimal / Performance	-	Compositor animations and blur off, no audio visualizer, background data sampled half as often.
+gaming	no	-	-	Runtime mode for games: reduced services, widgets and notifications paused. Switches itself on for fullscreen games.

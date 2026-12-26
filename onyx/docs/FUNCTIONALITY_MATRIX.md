@@ -1,3 +1,5 @@
+> **Erratum (2026-12-16).** The closing statement "No useful legacy desktop feature is left without an ONYX owner" is not accurate. Two behaviors present at `c904d03` have no replacement: named Music/Discord workspaces with class-based window assignment, and hiding desktop widgets while a workspace is occupied. See `onyx/docs/audit/REGRESSIONS.md`.
+
 # Functionality matrix
 
 The matrix compares the pre-ONYX implementation with the authoritative ONYX

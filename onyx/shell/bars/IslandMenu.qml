@@ -111,11 +111,12 @@ PanelWindow {
                     model: [
                         { "id": "balanced", "label": "Balanced" },
                         { "id": "visual", "label": "Visual" },
+                        { "id": "minimal", "label": "Minimal" },
                         { "id": "gaming", "label": "Gaming" }
                     ]
 
                     Rectangle {
-                        width: (parent.width - Theme.dp(8)) / 3
+                        width: (parent.width - Theme.dp(12)) / 4
                         height: Theme.dp(28)
                         radius: Theme.radiusSmall
                         color: Settings.mode === modelData.id ? Theme.accentSoft : Theme.surfaceAlt
