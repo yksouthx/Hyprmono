@@ -28,7 +28,7 @@ jobs:
       # change CI results without a change in this repository. Bump it
       # deliberately, after running fmt, clippy and the tests locally.
       - name: Install Rust toolchain (pinned)
-        uses: dtolnay/rust-toolchain@1.91.1
+        uses: dtolnay/rust-toolchain@1.120.0
         with:
           components: rustfmt, clippy
 
@@ -49,7 +49,7 @@ jobs:
 
       # Keep this at or above `rust-version` in onyx/rust-core/Cargo.toml.
       - name: Install Rust toolchain (minimum supported version)
-        uses: dtolnay/rust-toolchain@1.85.1
+        uses: dtolnay/rust-toolchain@1.120.0
 
       - name: Test on the minimum supported version
         run: cargo test --locked --manifest-path onyx/rust-core/Cargo.toml
